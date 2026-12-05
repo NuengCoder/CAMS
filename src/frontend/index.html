@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>班级事务管理系统</title>
+  <meta name="description" content="班级通知、请假、活动与值日事务的统一管理台">
+  <link rel="icon" href="assets/pencil-hero.svg" type="image/svg+xml">
+  <script>
+    (function () {
+      try {
+        var theme = localStorage.getItem("cams.theme") || "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (error) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="#/dashboard">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z"></path>
+            <path d="M14.5 6.5l3 3"></path>
+          </svg>
+        </span>
+        <span class="brand__text">
+          <strong>班级事务</strong>
+          <span>软件工程 2301 班</span>
+        </span>
+      </a>
+
+      <nav class="nav" id="nav">
+        <p class="nav__label">工作区</p>
+        <button class="nav__item" type="button" data-route="dashboard">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="3" y="3" width="6" height="6" rx="1"></rect>
+            <rect x="11" y="3" width="6" height="6" rx="1"></rect>
+            <rect x="3" y="11" width="6" height="6" rx="1"></rect>
+            <rect x="11" y="11" width="6" height="6" rx="1"></rect>
+          </svg>
+          概览
+        </button>
+        <button class="nav__item" type="button" data-route="affairs">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <path d="M6 5h11M6 10h11M6 15h11"></path>
+            <circle cx="3" cy="5" r="0.9" fill="currentColor" stroke="none"></circle>
+            <circle cx="3" cy="10" r="0.9" fill="currentColor" stroke="none"></circle>
+            <circle cx="3" cy="15" r="0.9" fill="currentColor" stroke="none"></circle>
+          </svg>
+          事务台账
+        </button>
+        <button class="nav__item" type="button" data-route="timetable">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <rect x="3" y="4" width="14" height="13" rx="1.5"></rect>
+            <path d="M3 8h14M7.5 4V2.5M12.5 4V2.5"></path>
+            <path d="M7 11h2M11 11h2M7 14h2"></path>
+          </svg>
+          课程表
+        </button>
+        <button class="nav__item" type="button" data-route="chat">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 10.5c0 3.3-3.1 6-7 6-1 0-2-.2-2.9-.5L3 17l1.2-3.1C3.4 12.8 3 11.7 3 10.5c0-3.3 3.1-6 7-6s7 2.7 7 6z"></path>
+            <path d="M7.5 10.5h.01M10 10.5h.01M12.5 10.5h.01"></path>
+          </svg>
+          班级聊天
+        </button>
+        <button class="nav__item" type="button" data-route="members">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <circle cx="8" cy="7" r="3"></circle>
+            <path d="M2.5 17c0-3 2.5-5 5.5-5s5.5 2 5.5 5"></path>
+            <path d="M14 4.5a2.6 2.6 0 0 1 0 5M15.5 12.4c1.4.7 2.3 2 2.3 3.6"></path>
+          </svg>
+          成员管理
+          <span class="nav__badge" id="navPending" hidden>0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar__foot">
+        <div class="theme-switch" id="themeSwitch" role="group" aria-label="切换主题">
+          <span class="theme-switch__label">主题</span>
+          <button class="swatch" type="button" data-theme-value="light" title="浅色" aria-label="浅色主题"></button>
+          <button class="swatch" type="button" data-theme-value="dark" title="深色" aria-label="深色主题"></button>
+          <button class="swatch" type="button" data-theme-value="mint" title="薄荷" aria-label="薄荷主题"></button>
+          <button class="swatch" type="button" data-theme-value="ocean" title="海洋" aria-label="海洋主题"></button>
+        </div>
+
+        <div class="user-card">
+          <span class="avatar" id="userAvatar">-</span>
+          <span class="user-card__text">
+            <b id="userName">加载中</b>
+            <span id="userRole">-</span>
+          </span>
+          <button class="icon-btn" id="btnLogout" type="button" title="退出登录" aria-label="退出登录">
+            <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <path d="M11 5.5V3.5h-7v11h7v-2"></path>
+              <path d="M7.5 9h7.5M12.5 6.5L15 9l-2.5 2.5"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- 概览 -->
+      <section class="view" id="view-dashboard" hidden>
+        <div class="greeting">
+          <div>
+            <h2 id="greetTitle">你好</h2>
+            <p id="greetSub">正在加载班级事务概况</p>
+          </div>
+          <span class="greeting__date" id="greetDate"></span>
+        </div>
+
+        <div class="stat-grid">
+          <article class="stat">
+            <p class="stat__label">事务总数</p>
+            <p class="stat__value" id="statTotal">-</p>
+            <p class="stat__note" id="statWeek">本周新增 -</p>
+          </article>
+          <article class="stat">
+            <p class="stat__label">进行中</p>
+            <p class="stat__value" id="statOpen">-</p>
+            <p class="stat__note">需要跟进处理</p>
+          </article>
+          <article class="stat">
+            <p class="stat__label">已完成</p>
+            <p class="stat__value" id="statDone">-</p>
+            <p class="stat__note">已闭环归档</p>
+          </article>
+          <article class="stat">
+            <p class="stat__label">报名人次</p>
+            <p class="stat__value" id="statSignup">-</p>
+            <p class="stat__note" id="statMembers">班级成员 -</p>
+          </article>
+        </div>
+
+        <div class="dash-grid">
+          <section class="card">
+            <header class="card__head">
+              <h3 class="card__title">事务类型分布</h3>
+              <span class="card__meta" id="typeMeta">共 - 条</span>
+            </header>
+            <div class="card__body">
+              <div class="bars" id="typeBars"></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <header class="card__head">
+              <h3 class="card__title">状态构成</h3>
+              <span class="card__meta">实时统计</span>
+            </header>
+            <div class="card__body">
+              <div class="split" id="statusSplit"></div>
+              <div class="legend" id="statusLegend"></div>
+            </div>
+          </section>
+        </div>
+
+        <div class="dash-grid dash-grid--even">
+          <section class="card">
+            <header class="card__head">
+              <h3 class="card__title">最近事务</h3>
+              <button class="link-btn" type="button" id="btnGotoAffairs">查看全部</button>
+            </header>
+            <div class="recent" id="recentList"></div>
+          </section>
+
+          <section class="card" id="sideCard">
+            <header class="card__head">
+              <h3 class="card__title" id="sideCardTitle">待审核申请</h3>
+              <span class="card__meta" id="sideCardMeta"></span>
+            </header>
+            <div id="sideCardBody"></div>
+            <footer class="card__foot" id="sideCardFoot" hidden>
+              <button class="link-btn" type="button" id="btnGotoMembers">前往成员管理</button>
+            </footer>
+          </section>
+        </div>
+      </section>
+
+      <!-- 事务台账 -->
+      <section class="view" id="view-affairs" hidden>
+        <div class="page-head">
+          <div class="page-head__text">
+            <p class="eyebrow">AFFAIRS</p>
+            <h1>事务台账</h1>
+            <p class="page-head__sub">通知、请假、活动与值日的统一入口，按类型与状态跟踪处理进度。</p>
+          </div>
+          <div class="page-head__actions">
+            <button class="btn btn--primary" id="btnCreate" type="button">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M8 3v10M3 8h10"></path>
+              </svg>
+              新建事务
+            </button>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="toolbar">
+            <div class="tabs" id="typeTabs" role="tablist" aria-label="按类型筛选">
+              <button class="tab is-active" data-type="" type="button" role="tab">全部</button>
+              <button class="tab" data-type="notice" type="button" role="tab">通知</button>
+              <button class="tab" data-type="leave" type="button" role="tab">请假</button>
+              <button class="tab" data-type="activity" type="button" role="tab">活动</button>
+              <button class="tab" data-type="duty" type="button" role="tab">值日</button>
+            </div>
+
+            <div class="toolbar__right">
+              <div class="search">
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <circle cx="7" cy="7" r="4.4"></circle>
+                  <path d="M10.4 10.4 14 14"></path>
+                </svg>
+                <input id="searchInput" type="search" placeholder="搜索标题、内容或发布人" autocomplete="off">
+              </div>
+              <select class="select" id="statusFilter" aria-label="按状态筛选">
+                <option value="">全部状态</option>
+                <option value="open">进行中</option>
+                <option value="closed">已关闭</option>
+                <option value="done">已完成</option>
+              </select>
+              <select class="select" id="publisherFilter" aria-label="按发布人筛选">
+                <option value="">全部发布人</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th class="col-title">事务</th>
+                  <th class="col-type">类型</th>
+                  <th class="col-owner">发布人</th>
+                  <th class="col-deadline">截止时间</th>
+                  <th class="col-signup">报名</th>
+                  <th class="col-status">状态</th>
+                  <th class="col-action">操作</th>
+                </tr>
+              </thead>
+              <tbody id="affairBody"></tbody>
+            </table>
+            <div class="empty" id="emptyState" hidden>
+              <p class="empty__title">没有符合条件的事务</p>
+              <p class="empty__note">调整筛选条件，或新建一条事务开始记录。</p>
+            </div>
+          </div>
+
+          <footer class="pager">
+            <span class="pager__info" id="pagerInfo">共 0 条</span>
+            <div class="pager__btns">
+              <button class="btn btn--ghost btn--sm" id="prevPage" type="button" disabled>上一页</button>
+              <button class="btn btn--ghost btn--sm" id="nextPage" type="button" disabled>下一页</button>
+            </div>
+          </footer>
+        </section>
+      </section>
+
+      <!-- 课程表 -->
+      <section class="view" id="view-timetable" hidden>
+        <div class="page-head">
+          <div class="page-head__text">
+            <p class="eyebrow">TIMETABLE</p>
+            <h1>课程表</h1>
+            <p class="page-head__sub" id="timetableSub">本周课程安排。点击课程可查看详情，管理员与班委可编辑。</p>
+          </div>
+          <div class="page-head__actions">
+            <button class="btn btn--primary" id="btnAddCourse" type="button" hidden>
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M8 3v10M3 8h10"></path>
+              </svg>
+              添加课程
+            </button>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="card__head">
+            <h3 class="card__title" id="weekTitle">本周课程</h3>
+            <span class="card__meta" id="courseMeta">共 0 门课程</span>
+          </div>
+          <div class="timetable-wrap">
+            <div class="timetable" id="timetable"></div>
+          </div>
+          <footer class="card__foot timetable-legend">
+            <span class="legend__item"><span class="legend__dot" style="background: var(--c-blue)"></span>课程</span>
+            <span class="legend__item"><span class="legend__dot" style="background: var(--accent)"></span>今天</span>
+            <span class="card__meta">节次对应：1-2 节 08:00，3-4 节 10:00，5-6 节 14:00，7-8 节 16:00，9-10 节 19:00</span>
+          </footer>
+        </section>
+      </section>
+
+      <!-- 班级聊天 -->
+      <section class="view" id="view-chat" hidden>
+        <div class="page-head">
+          <div class="page-head__text">
+            <p class="eyebrow">CLASS CHAT</p>
+            <h1>班级聊天</h1>
+            <p class="page-head__sub">班级成员的日常沟通，消息实时同步，仅本班成员可见。</p>
+          </div>
+          <div class="page-head__actions">
+            <span class="card__meta" id="chatMeta">正在连接…</span>
+          </div>
+        </div>
+
+        <section class="card chat">
+          <div class="chat__list" id="chatList">
+            <p class="empty-inline">正在加载消息…</p>
+          </div>
+          <form class="chat__form" id="chatForm">
+            <textarea id="chatInput" rows="1" maxlength="500" placeholder="发送消息，Enter 发送，Shift + Enter 换行"></textarea>
+            <button class="btn btn--primary" id="chatSend" type="submit">发送</button>
+          </form>
+        </section>
+      </section>
+
+      <!-- 成员管理 -->
+      <section class="view" id="view-members" hidden>
+        <div class="page-head">
+          <div class="page-head__text">
+            <p class="eyebrow">MEMBERS</p>
+            <h1>成员管理</h1>
+            <p class="page-head__sub" id="memberSub">审核注册申请、调整角色与维护班级名册。</p>
+          </div>
+          <div class="page-head__actions" id="memberActions">
+            <button class="btn btn--primary" id="btnAddMember" type="button" hidden>
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M8 3v10M3 8h10"></path>
+              </svg>
+              新增成员
+            </button>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="toolbar">
+            <div class="tabs" id="memberTabs">
+              <button class="tab is-active" data-status="" type="button">全部<span class="tab__count" id="countAll">0</span></button>
+              <button class="tab" data-status="pending" type="button">待审核<span class="tab__count" id="countPending">0</span></button>
+              <button class="tab" data-status="active" type="button">已通过<span class="tab__count" id="countActive">0</span></button>
+              <button class="tab" data-status="rejected" type="button">已拒绝<span class="tab__count" id="countRejected">0</span></button>
+              <button class="tab" data-status="disabled" type="button">已停用<span class="tab__count" id="countDisabled">0</span></button>
+            </div>
+            <div class="toolbar__right">
+              <div class="search">
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <circle cx="7" cy="7" r="4.4"></circle>
+                  <path d="M10.4 10.4 14 14"></path>
+                </svg>
+                <input id="memberSearch" type="search" placeholder="搜索姓名或学号" autocomplete="off">
+              </div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="table table--members">
+              <thead>
+                <tr>
+                  <th>成员</th>
+                  <th class="col-type">角色</th>
+                  <th class="col-status">状态</th>
+                  <th class="col-signup">发布 / 报名</th>
+                  <th class="col-time">加入时间</th>
+                  <th class="col-action">操作</th>
+                </tr>
+              </thead>
+              <tbody id="memberBody"></tbody>
+            </table>
+            <div class="empty" id="memberEmpty" hidden>
+              <p class="empty__title">没有符合条件的成员</p>
+              <p class="empty__note">切换状态筛选，或等待新的注册申请。</p>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <!-- 事务详情抽屉 -->
+  <div class="overlay" id="drawerOverlay" hidden></div>
+  <aside class="drawer" id="drawer" hidden aria-label="事务详情" role="dialog" aria-modal="true">
+    <header class="drawer__head">
+      <span class="drawer__id" id="drawerId">NO. 000</span>
+      <button class="icon-btn" id="btnCloseDrawer" type="button" aria-label="关闭详情">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M4 4l8 8M12 4l-8 8"></path>
+        </svg>
+      </button>
+    </header>
+
+    <div class="drawer__body">
+      <div class="drawer__tagrow">
+        <span class="tag" id="drawerType">通知</span>
+        <span class="status" id="drawerStatus">进行中</span>
+      </div>
+      <h2 class="drawer__title" id="drawerTitle">-</h2>
+
+      <dl class="meta">
+        <div><dt>发布人</dt><dd id="drawerPublisher">-</dd></div>
+        <div><dt>创建时间</dt><dd id="drawerCreated">-</dd></div>
+        <div><dt>截止时间</dt><dd id="drawerDeadline">-</dd></div>
+        <div><dt>地点</dt><dd id="drawerLocation">-</dd></div>
+      </dl>
+
+      <section class="block">
+        <h3 class="block__title">事务内容</h3>
+        <p class="block__body" id="drawerDesc">-</p>
+      </section>
+
+      <section class="block" id="signupBlock">
+        <div class="block__head">
+          <h3 class="block__title">报名名单 <span class="count" id="signupCount">0</span></h3>
+          <button class="btn btn--ghost btn--sm" id="btnSignup" type="button">我要报名</button>
+        </div>
+        <ul class="signups" id="signupList"></ul>
+        <p class="block__hint" id="signupHint"></p>
+      </section>
+    </div>
+
+    <footer class="drawer__foot">
+      <button class="btn btn--danger" id="btnDelete" type="button">删除事务</button>
+      <button class="btn btn--primary" id="btnEdit" type="button">编辑事务</button>
+    </footer>
+  </aside>
+
+  <!-- 事务表单 -->
+  <div class="overlay" id="affairOverlay" hidden></div>
+  <div class="modal" id="affairModal" hidden role="dialog" aria-modal="true" aria-labelledby="affairModalTitle">
+    <header class="modal__head">
+      <h2 id="affairModalTitle">新建事务</h2>
+      <button class="icon-btn" id="btnCloseAffair" type="button" aria-label="关闭表单">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M4 4l8 8M12 4l-8 8"></path>
+        </svg>
+      </button>
+    </header>
+
+    <form class="form" id="affairForm" novalidate>
+      <div class="field field--full">
+        <label for="fieldTitle">事务标题</label>
+        <input id="fieldTitle" name="title" type="text" maxlength="100" placeholder="例如：第十二周班会通知" required>
+        <p class="field__error" data-error="title"></p>
+      </div>
+
+      <div class="field">
+        <label for="fieldType">事务类型</label>
+        <select id="fieldType" name="type" required>
+          <option value="notice">通知</option>
+          <option value="leave">请假</option>
+          <option value="activity">活动</option>
+          <option value="duty">值日</option>
+        </select>
+        <p class="field__error" data-error="type"></p>
+      </div>
+
+      <div class="field">
+        <label for="fieldStatus">事务状态</label>
+        <select id="fieldStatus" name="status" required>
+          <option value="open">进行中</option>
+          <option value="closed">已关闭</option>
+          <option value="done">已完成</option>
+        </select>
+        <p class="field__error" data-error="status"></p>
+      </div>
+
+      <div class="field">
+        <label for="fieldDeadline">截止时间</label>
+        <input id="fieldDeadline" name="deadline" type="datetime-local">
+        <p class="field__error" data-error="deadline"></p>
+      </div>
+
+      <div class="field">
+        <label for="fieldLocation">地点（选填）</label>
+        <input id="fieldLocation" name="location" type="text" maxlength="60" placeholder="例如：实验楼 A305">
+        <p class="field__error" data-error="location"></p>
+      </div>
+
+      <div class="field field--full">
+        <label for="fieldDesc">事务内容</label>
+        <textarea id="fieldDesc" name="description" rows="5" maxlength="2000" placeholder="填写事务的具体说明、要求与注意事项"></textarea>
+        <p class="field__error" data-error="description"></p>
+      </div>
+
+      <p class="form__alert" id="affairAlert" hidden></p>
+
+      <footer class="modal__foot">
+        <button class="btn btn--ghost" type="button" id="btnCancelAffair">取消</button>
+        <button class="btn btn--primary" type="submit" id="btnSubmitAffair">保存事务</button>
+      </footer>
+    </form>
+  </div>
+
+  <!-- 新增成员表单 -->
+  <div class="overlay" id="memberOverlay" hidden></div>
+  <div class="modal" id="memberModal" hidden role="dialog" aria-modal="true" aria-labelledby="memberModalTitle">
+    <header class="modal__head">
+      <h2 id="memberModalTitle">新增成员</h2>
+      <button class="icon-btn" id="btnCloseMember" type="button" aria-label="关闭表单">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M4 4l8 8M12 4l-8 8"></path>
+        </svg>
+      </button>
+    </header>
+
+    <form class="form" id="memberForm" novalidate>
+      <div class="field">
+        <label for="memberNo">学号</label>
+        <input id="memberNo" name="student_no" type="text" maxlength="20" placeholder="例如：20230112" required>
+        <p class="field__error" data-error="student_no"></p>
+      </div>
+
+      <div class="field">
+        <label for="memberName">姓名</label>
+        <input id="memberName" name="name" type="text" maxlength="20" placeholder="例如：李知遥" required>
+        <p class="field__error" data-error="name"></p>
+      </div>
+
+      <div class="field">
+        <label for="memberRole">角色</label>
+        <select id="memberRole" name="role">
+          <option value="student">学生</option>
+          <option value="committee">班委</option>
+          <option value="admin">管理员</option>
+        </select>
+        <p class="field__error" data-error="role"></p>
+      </div>
+
+      <div class="field">
+        <label for="memberPassword">初始密码</label>
+        <input id="memberPassword" name="password" type="text" maxlength="32" value="123456">
+        <p class="field__error" data-error="password"></p>
+      </div>
+
+      <p class="form__alert" id="memberAlert" hidden></p>
+
+      <footer class="modal__foot">
+        <button class="btn btn--ghost" type="button" id="btnCancelMember">取消</button>
+        <button class="btn btn--primary" type="submit" id="btnSubmitMember">添加成员</button>
+      </footer>
+    </form>
+  </div>
+
+  <!-- 课程表单 -->
+  <div class="overlay" id="courseOverlay" hidden></div>
+  <div class="modal" id="courseModal" hidden role="dialog" aria-modal="true" aria-labelledby="courseModalTitle">
+    <header class="modal__head">
+      <h2 id="courseModalTitle">添加课程</h2>
+      <button class="icon-btn" id="btnCloseCourse" type="button" aria-label="关闭表单">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M4 4l8 8M12 4l-8 8"></path>
+        </svg>
+      </button>
+    </header>
+
+    <form class="form" id="courseForm" novalidate>
+      <div class="field field--full">
+        <label for="courseName">课程名称</label>
+        <input id="courseName" name="name" type="text" maxlength="40" placeholder="例如：数据结构" required>
+        <p class="field__error" data-error="name"></p>
+      </div>
+
+      <div class="field">
+        <label for="courseTeacher">任课教师</label>
+        <input id="courseTeacher" name="teacher" type="text" maxlength="20" placeholder="例如：张伟">
+        <p class="field__error" data-error="teacher"></p>
+      </div>
+
+      <div class="field">
+        <label for="courseLocation">上课地点</label>
+        <input id="courseLocation" name="location" type="text" maxlength="40" placeholder="例如：教学楼 B302">
+        <p class="field__error" data-error="location"></p>
+      </div>
+
+      <div class="field">
+        <label for="courseWeekday">星期</label>
+        <select id="courseWeekday" name="weekday">
+          <option value="1">周一</option>
+          <option value="2">周二</option>
+          <option value="3">周三</option>
+          <option value="4">周四</option>
+          <option value="5">周五</option>
+          <option value="6">周六</option>
+          <option value="7">周日</option>
+        </select>
+        <p class="field__error" data-error="weekday"></p>
+      </div>
+
+      <div class="field">
+        <label for="courseColor">颜色标记</label>
+        <select id="courseColor" name="color">
+          <option value="blue">蓝色</option>
+          <option value="green">绿色</option>
+          <option value="amber">琥珀</option>
+          <option value="violet">紫色</option>
+          <option value="rose">玫红</option>
+          <option value="teal">青色</option>
+        </select>
+        <p class="field__error" data-error="color"></p>
+      </div>
+
+      <div class="field">
+        <label for="courseStart">开始节次</label>
+        <select id="courseStart" name="start_section">
+          <option value="1">第 1-2 节</option>
+          <option value="2">第 3-4 节</option>
+          <option value="3">第 5-6 节</option>
+          <option value="4">第 7-8 节</option>
+          <option value="5">第 9-10 节</option>
+        </select>
+        <p class="field__error" data-error="start_section"></p>
+      </div>
+
+      <div class="field">
+        <label for="courseEnd">结束节次</label>
+        <select id="courseEnd" name="end_section">
+          <option value="1">第 1-2 节</option>
+          <option value="2">第 3-4 节</option>
+          <option value="3">第 5-6 节</option>
+          <option value="4">第 7-8 节</option>
+          <option value="5">第 9-10 节</option>
+        </select>
+        <p class="field__error" data-error="end_section"></p>
+      </div>
+
+      <div class="field field--full">
+        <label for="courseNote">备注（选填）</label>
+        <input id="courseNote" name="note" type="text" maxlength="100" placeholder="例如：需提前提交预习报告">
+        <p class="field__error" data-error="note"></p>
+      </div>
+
+      <p class="form__alert" id="courseAlert" hidden></p>
+
+      <footer class="modal__foot">
+        <button class="btn btn--danger" type="button" id="btnDeleteCourse" hidden>删除课程</button>
+        <button class="btn btn--ghost" type="button" id="btnCancelCourse">取消</button>
+        <button class="btn btn--primary" type="submit" id="btnSubmitCourse">保存课程</button>
+      </footer>
+    </form>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

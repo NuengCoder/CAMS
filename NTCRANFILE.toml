@@ -1,0 +1,45 @@
+# NTCRANFILE — ntc task runner configuration
+# Usage:
+#   ntc ran                     → runs [targets.standalone]
+#   ntc ran <name>              → runs a specific target
+#   ntc ran --dry-run [target]  → shows what would run, executes nothing
+#   ntc ran list                → lists all targets
+#   ntc ran info <name>         → shows one target's deps, command and run order
+#   ntc ran check               → validates this file and points at problems
+#
+# Inside the ntc shell, omit the `ntc` prefix: `ran <name>` works too.
+
+[vars]
+# 使用项目内虚拟环境，避免依赖安装到全局 Python
+PY = "venv/Scripts/python.exe"
+
+[targets]
+
+# 默认目标：启动开发服务（代码变更自动重载）
+[targets.standalone]
+deps = []
+cmd = "$(PY) -m uvicorn main:app --app-dir src/backend --host 127.0.0.1 --port 8000 --reload"
+
+# 安装依赖
+[targets.install]
+deps = []
+cmd = "$(PY) -m pip install -r requirements.txt"
+
+# 语法与导入检查（不启动服务）
+[targets.checks]
+deps = []
+cmd = "$(PY) -m compileall -q src/backend"
+
+# 删除数据库文件，下次启动时按 schema.sql 与 seed.sql 重建
+[targets.reset-db]
+deps = []
+cmd = "ntc rmf src/database/cams.db"
+
+# 生产模式启动（无重载）
+[targets.start]
+deps = []
+cmd = "$(PY) -m uvicorn main:app --app-dir src/backend --host 127.0.0.1 --port 8000"
+
+[targets.win]
+deps = []
+cmd = "py_activate ; python -m uvicorn main:app --app-dir src/backend --host 127.0.0.1 --port 8000 --reload"

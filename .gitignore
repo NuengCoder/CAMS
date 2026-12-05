@@ -1,0 +1,30 @@
+# 虚拟环境
+venv/
+.venv/
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 数据库文件（由建表脚本自动生成，不入库）
+src/database/*.db
+src/database/*.db-journal
+src/database/*.db-wal
+src/database/*.db-shm
+
+# 编辑器与系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+welcome.ntcEditor
+
+# 本地助手数据与调试产物
+.workbuddy-ai/
+.shot/
+
+# 临时文件
+*.log
+tmp/
+.tmp/

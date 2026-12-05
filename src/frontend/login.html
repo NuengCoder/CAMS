@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 · 班级事务管理系统</title>
+  <link rel="icon" href="assets/pencil-hero.svg" type="image/svg+xml">
+  <script>
+    (function () {
+      try {
+        document.documentElement.setAttribute("data-theme", localStorage.getItem("cams.theme") || "light");
+      } catch (error) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<body data-page="login">
+  <div class="auth">
+    <section class="auth-hero">
+      <div class="auth-hero__art" id="heroArt" aria-hidden="true"></div>
+      <div class="auth-hero__copy">
+        <p class="auth-hero__eyebrow">CLASS AFFAIRS SYSTEM</p>
+        <h1 class="auth-hero__title">把班级琐事，写成一页清爽的台账</h1>
+        <p class="auth-hero__desc">通知、请假、活动与值日集中记录，报名进度与处理状态一目了然。</p>
+        <ul class="auth-hero__list">
+          <li>四类事务统一归档，状态清晰</li>
+          <li>活动报名与名单实时同步</li>
+          <li>注册需管理员审核，名册可控</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="auth-panel">
+      <div class="auth-panel__top">
+        <button class="swatch" type="button" data-theme-value="light" title="浅色" aria-label="浅色主题"></button>
+        <button class="swatch" type="button" data-theme-value="dark" title="深色" aria-label="深色主题"></button>
+        <button class="swatch" type="button" data-theme-value="mint" title="薄荷" aria-label="薄荷主题"></button>
+        <button class="swatch" type="button" data-theme-value="ocean" title="海洋" aria-label="海洋主题"></button>
+      </div>
+
+      <div class="auth-box">
+        <a class="auth-brand" href="/login.html">
+          <span class="auth-brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z"></path>
+              <path d="M14.5 6.5l3 3"></path>
+            </svg>
+          </span>
+          <span class="auth-brand__text">
+            <strong>班级事务管理系统</strong>
+            <span>软件工程 2301 班</span>
+          </span>
+        </a>
+
+        <h1 class="auth-title">登录账号</h1>
+        <p class="auth-sub">使用学号与密码进入事务台账。注册申请需管理员审核通过后方可登录。</p>
+
+        <form class="auth-form" id="loginForm" novalidate>
+          <div class="auth-field">
+            <label for="loginNo">学号</label>
+            <input id="loginNo" name="student_no" type="text" maxlength="20" placeholder="请输入学号" autocomplete="username" required>
+            <p class="auth-field__error" data-error="student_no"></p>
+          </div>
+
+          <div class="auth-field">
+            <label for="loginPassword">密码</label>
+            <input id="loginPassword" name="password" type="password" maxlength="32" placeholder="请输入密码" autocomplete="current-password" required>
+            <p class="auth-field__error" data-error="password"></p>
+          </div>
+
+          <p class="auth-alert" id="loginAlert" hidden></p>
+
+          <button class="auth-submit" type="submit" id="loginSubmit">登录</button>
+        </form>
+
+        <div class="auth-foot">
+          <span>还没有账号？</span>
+          <a href="/register.html">提交注册申请</a>
+        </div>
+
+        <p class="auth-hint">
+          演示账号　管理员 <b>20230101</b> / <b>123456</b><br>
+          待审核示例　<b>20230109</b> / <b>123456</b>
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

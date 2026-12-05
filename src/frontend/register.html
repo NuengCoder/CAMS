@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>注册申请 · 班级事务管理系统</title>
+  <link rel="icon" href="assets/pencil-hero.svg" type="image/svg+xml">
+  <script>
+    (function () {
+      try {
+        document.documentElement.setAttribute("data-theme", localStorage.getItem("cams.theme") || "light");
+      } catch (error) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<body data-page="register">
+  <div class="auth">
+    <section class="auth-hero">
+      <div class="auth-hero__art" id="heroArt" aria-hidden="true"></div>
+      <div class="auth-hero__copy">
+        <p class="auth-hero__eyebrow">JOIN THE CLASS</p>
+        <h1 class="auth-hero__title">先递交申请，再由管理员放行</h1>
+        <p class="auth-hero__desc">注册不会立即生效。管理员核对学号与姓名后，账号才会被激活。</p>
+        <ul class="auth-hero__list">
+          <li>填写真实学号与姓名</li>
+          <li>密码至少 6 位</li>
+          <li>审核结果可向管理员查询</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="auth-panel">
+      <div class="auth-panel__top">
+        <button class="swatch" type="button" data-theme-value="light" title="浅色" aria-label="浅色主题"></button>
+        <button class="swatch" type="button" data-theme-value="dark" title="深色" aria-label="深色主题"></button>
+        <button class="swatch" type="button" data-theme-value="mint" title="薄荷" aria-label="薄荷主题"></button>
+        <button class="swatch" type="button" data-theme-value="ocean" title="海洋" aria-label="海洋主题"></button>
+      </div>
+
+      <div class="auth-box">
+        <a class="auth-brand" href="/login.html">
+          <span class="auth-brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z"></path>
+              <path d="M14.5 6.5l3 3"></path>
+            </svg>
+          </span>
+          <span class="auth-brand__text">
+            <strong>班级事务管理系统</strong>
+            <span>软件工程 2301 班</span>
+          </span>
+        </a>
+
+        <div id="registerView">
+          <h1 class="auth-title">提交注册申请</h1>
+          <p class="auth-sub">申请提交后状态为「待审核」，管理员通过后即可使用学号登录。</p>
+
+          <form class="auth-form" id="registerForm" novalidate>
+            <div class="auth-row">
+              <div class="auth-field">
+                <label for="regNo">学号</label>
+                <input id="regNo" name="student_no" type="text" maxlength="20" placeholder="例如：20230112" required>
+                <p class="auth-field__error" data-error="student_no"></p>
+              </div>
+              <div class="auth-field">
+                <label for="regName">姓名</label>
+                <input id="regName" name="name" type="text" maxlength="20" placeholder="真实姓名" required>
+                <p class="auth-field__error" data-error="name"></p>
+              </div>
+            </div>
+
+            <div class="auth-row">
+              <div class="auth-field">
+                <label for="regPassword">密码</label>
+                <input id="regPassword" name="password" type="password" maxlength="32" placeholder="至少 6 位" autocomplete="new-password" required>
+                <p class="auth-field__error" data-error="password"></p>
+              </div>
+              <div class="auth-field">
+                <label for="regConfirm">确认密码</label>
+                <input id="regConfirm" name="confirm" type="password" maxlength="32" placeholder="再次输入" autocomplete="new-password" required>
+                <p class="auth-field__error" data-error="confirm"></p>
+              </div>
+            </div>
+
+            <p class="auth-alert is-info">注册统一为学生身份，班委与管理员由管理员在成员管理中授予。</p>
+
+            <p class="auth-alert" id="registerAlert" hidden></p>
+
+            <button class="auth-submit" type="submit" id="registerSubmit">提交申请</button>
+          </form>
+
+          <div class="auth-foot">
+            <span>已有账号？</span>
+            <a href="/login.html">返回登录</a>
+          </div>
+        </div>
+
+        <div class="auth-done" id="registerDone" hidden>
+          <span class="auth-done__mark">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <path d="M4 10.5l4 4 8-9"></path>
+            </svg>
+          </span>
+          <h3>申请已提交</h3>
+          <p id="registerDoneText">请等待管理员审核。审核通过后，使用学号与密码登录即可。</p>
+          <div class="auth-foot">
+            <span>审核完成后</span>
+            <a href="/login.html">前往登录</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

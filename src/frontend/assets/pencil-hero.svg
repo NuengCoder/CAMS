@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420" role="img" aria-labelledby="heroTitle heroDesc" width="420" height="420">
+  <title id="heroTitle">握笔的少年</title>
+  <desc id="heroDesc">一位扎着半丸子头的男生，握着一支铅笔，眼神坚定，象征以记录与书写管理班级事务。</desc>
+
+  <defs>
+    <linearGradient id="pencilShade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.32"></stop>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"></stop>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.14"></stop>
+    </linearGradient>
+    <linearGradient id="bottomFade" x1="0" y1="0.72" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="1"></stop>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"></stop>
+    </linearGradient>
+    <mask id="charMask">
+      <rect x="0" y="0" width="420" height="420" fill="url(#bottomFade)"></rect>
+    </mask>
+  </defs>
+
+  <!-- 背景 -->
+  <circle class="hero-halo" cx="196" cy="196" r="170"></circle>
+  <g class="hero-grid">
+    <path d="M26 128h368M26 200h368M26 272h368"></path>
+    <path d="M124 16v388M196 16v388M268 16v388"></path>
+  </g>
+
+  <!-- 斗志符号 -->
+  <g class="hero-accent" stroke-width="5" stroke-linecap="round">
+    <path d="M52 108l28-24"></path>
+    <path d="M46 144l38-32"></path>
+    <path d="M56 178l24-20"></path>
+  </g>
+
+  <g mask="url(#charMask)">
+    <!-- 躯干 -->
+    <path class="hero-shirt" d="M18 420c6-70 38-108 86-124l48-14h56l48 14c48 16 80 54 86 124z"></path>
+    <path class="hero-shirt-dark" d="M152 282l30 34 30-34-12-4-18 14-18-14z"></path>
+    <path class="hero-shirt-line" d="M182 316v104"></path>
+    <path class="hero-shirt-line" d="M146 296c-14 28-20 66-20 124"></path>
+    <path class="hero-shirt-line" d="M218 296c14 28 20 66 20 124"></path>
+
+    <!-- 脖子 -->
+    <path class="hero-skin" d="M158 214h48v48c0 13-11 21-24 21s-24-8-24-21z"></path>
+    <path class="hero-skin-dark" d="M158 238c16 11 32 11 48 0v12c-16 11-32 11-48 0z"></path>
+
+    <!-- 头 -->
+    <path class="hero-skin" d="M116 158c0-46 28-78 66-78s66 32 66 78c0 26-6 48-18 62-12 14-28 22-48 22s-36-8-48-22c-12-14-18-36-18-62z"></path>
+    <ellipse class="hero-skin" cx="114" cy="176" rx="9" ry="13"></ellipse>
+    <ellipse class="hero-skin" cx="250" cy="176" rx="9" ry="13"></ellipse>
+
+    <!-- 头发：半扎丸子头 -->
+    <circle class="hero-hair" cx="234" cy="90" r="19"></circle>
+    <path class="hero-hair" d="M216 78c10-10 26-10 35 0 5 6 6 14 3 21-4-9-11-14-20-15-8-1-14 0-18-6z"></path>
+    <path class="hero-hair" d="M112 162c-2-48 28-86 72-86 44 0 72 30 72 76 0 9-1 17-3 25-4-15-10-25-19-31-14-10-30-14-50-14-22 0-40 6-52 18-9 9-15 21-17 35-2-8-3-15-3-23z"></path>
+    <path class="hero-hair" d="M118 148c11-26 35-40 65-40 28 0 50 10 62 30-17-14-39-20-63-20-26 0-48 10-64 30z"></path>
+    <path class="hero-hair" d="M112 156c-5 26-3 50 5 68-9-6-14-19-14-35 0-13 3-24 9-33z"></path>
+    <path class="hero-hair" d="M252 156c5 26 3 50-5 68 9-6 14-19 14-35 0-13-3-24-9-33z"></path>
+
+    <!-- 眉：内侧下压 -->
+    <path class="hero-ink" d="M138 150l32 9-2 8-32-8z"></path>
+    <path class="hero-ink" d="M226 150l-32 9 2 8 32-8z"></path>
+
+    <!-- 眼：睁眼 + 瞳 -->
+    <path class="hero-eye" d="M146 177c7-9 19-9 26 0-7 8-19 8-26 0z"></path>
+    <path class="hero-eye" d="M192 177c7-9 19-9 26 0-7 8-19 8-26 0z"></path>
+    <circle class="hero-ink" cx="159" cy="176" r="4.4"></circle>
+    <circle class="hero-ink" cx="205" cy="176" r="4.4"></circle>
+    <circle class="hero-eye-glint" cx="157.5" cy="174.5" r="1.5"></circle>
+    <circle class="hero-eye-glint" cx="203.5" cy="174.5" r="1.5"></circle>
+
+    <!-- 鼻、口 -->
+    <path class="hero-ink-soft" d="M182 190v10l8 4"></path>
+    <path class="hero-ink" d="M166 210c9 9 22 9 32 2l-1 6c-10 7-22 6-31-2z"></path>
+
+    <!-- 脸颊笔触 -->
+    <path class="hero-accent-soft" d="M132 200l11 3M232 200l-11 3"></path>
+
+    <!-- 手臂 -->
+    <path class="hero-sleeve-outline" d="M246 332c21-2 39-16 49-40"></path>
+    <path class="hero-sleeve" d="M246 332c21-2 39-16 49-40"></path>
+
+    <!-- 铅笔 -->
+    <g transform="rotate(-10 299 200)">
+      <path class="hero-graphite" d="M288 52h22l-11-28z"></path>
+      <path class="hero-wood" d="M278 94h42l-10-42h-22z"></path>
+      <rect class="hero-pencil" x="278" y="94" width="42" height="186"></rect>
+      <rect class="hero-pencil-dark" x="278" y="94" width="10" height="186"></rect>
+      <rect x="278" y="94" width="42" height="186" fill="url(#pencilShade)"></rect>
+      <rect class="hero-ferrule" x="278" y="280" width="42" height="14"></rect>
+      <rect class="hero-eraser" x="278" y="294" width="42" height="18" rx="6"></rect>
+    </g>
+
+    <!-- 手 -->
+    <path class="hero-skin" d="M284 246c-7 9-6 22 3 28 9 6 21 4 27-5 5-8 4-19-4-25-8-6-20-5-26 2z"></path>
+    <path class="hero-skin-dark" d="M290 254c6 4 14 4 20 0"></path>
+    <path class="hero-skin-dark" d="M288 264c7 4 16 4 23 0"></path>
+  </g>
+
+  <!-- 笔尖闪光 -->
+  <g class="hero-accent">
+    <path d="M356 60l4 12 12 4-12 4-4 12-4-12-12-4 12-4z"></path>
+  </g>
+</svg>
