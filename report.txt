@@ -1,0 +1,499 @@
+班级事务管理系统 · 实验报告
+实验二「智能软件工程」 B/S 架构系统开发
+
+仓库地址：https://github.com/NuengCoder/CAMS
+最终版本：v0.3.0（功能提交 8d94c97）
+技术栈：Python 3 + FastAPI + SQLite 3 + 原生 HTML / CSS / JavaScript
+运行方式：uvicorn main:app --app-dir src/backend --port 8000
+演示账号：管理员 20230101 / 123456；待审核 20230109 / 123456（其余成员密码同为 123456）
+
+
+一、项目概述
+
+本项目面向一个固定班级（软件工程 2301 班），把通知、请假、活动报名、值日安排等日常事务
+集中到一个 Web 系统中管理。系统按 B/S 架构开发，浏览器负责展示与交互，服务端负责业务规则与
+数据持久化，两端通过 RESTful 接口以 JSON 交换数据。
+
+已完成的功能：
+
+1. 账号体系：注册申请、管理员或班委审核、登录、退出；口令加盐散列存储，登录签发令牌。
+2. 事务台账：四类事务的增删改查、按类型/状态/发布人筛选、关键词搜索、分页、详情抽屉。
+3. 报名管理：活动与值日类事务支持报名与取消，关闭或截止后自动停止报名。
+4. 课程表：7 天 × 5 个时段的周视图，课程按颜色标记、支持连堂，时段冲突会被拦截。
+5. 班级聊天：消息增量轮询、按天分隔、回车发送、撤回自己的消息。
+6. 成员管理：审核申请、调整角色、停用/启用、删除成员、直接新增成员。
+7. 界面：左侧导航五视图，浅色 / 深色 / 薄荷 / 海洋四套主题，登录页含手绘风插画。
+
+系统同时满足实验要求的证据链：E-R 图、建表语句、接口清单、Network 联调记录、数据库查询结果、
+联调问题排查过程与两道思考题。
+
+
+二、技术栈选型与理由
+
+项目实际选型属于「轻量方向」，即任意后端 + 原生 HTML/JS + SQLite：
+
+  层次      选型                     版本
+  后端框架  FastAPI                  0.165
+  校验      Pydantic                 2.14
+  运行时    Python / uvicorn         3.15 / 0.55
+  数据库    SQLite 3                 单文件
+  前端      原生 HTML / CSS / JS     无构建工具
+  认证      自实现令牌 + PBKDF2      标准库
+
+选型理由：
+
+1. 实验重点是 B/S 架构与前后端联调，不是框架本身。FastAPI 用装饰器声明路由、用 Pydantic 声明
+   请求体，一个接口函数即可同时得到参数校验与 OpenAPI 文档（/docs），把精力留给分层与联调。
+2. 原生前端让每一次请求都清晰可见。没有打包与编译，浏览器 Network 面板里看到的就是源码发出的
+   请求，排查跨域、字段不匹配时不需要穿透构建产物。
+3. SQLite 免安装、单文件，建表与初始化都是可复现的脚本（schema.sql / seed.sql），换机器只要
+   删除 cams.db 重启即可重建，适合演示与批改。
+4. 认证不引入第三方库，用标准库 hashlib.pbkdf2_hmac 做口令散列、secrets 生成令牌，既满足
+   「不要明文存密码」的要求，也让令牌与会话机制在代码里完全透明。
+
+
+三、需求分析与数据库设计
+
+3.1 角色与权限边界
+
+  角色    标识       权限边界
+  管理员  admin      全部事务增删改查；成员审核、角色调整、停用、移除；维护课程表
+  班委    committee  发布与维护本人事务；审核注册申请；维护课程表
+  学生    student    查看事务、报名活动与值日、发送消息、发布本人的事务
+
+账号状态分四种：pending（待审核，不能登录）、active（正常）、rejected（已拒绝）、
+disabled（已停用）。注册统一创建为学生身份，班委与管理员只能由管理员授予，避免自助提权。
+
+3.2 实体与关系
+
+识别出 6 个实体：用户、事务、报名、会话、课程、聊天消息。关系如下：
+
+  用户 1 : N 事务        一个成员发布多条事务，事务表存 publisher_id 外键
+  用户 M : N 事务        通过报名表拆成两个一对多，并加唯一约束防重复报名
+  用户 1 : N 会话        支持多端登录，退出或过期即删除记录
+  用户 1 : N 消息        消息随成员删除级联清理
+  课程                   独立实体，不与成员绑定，无外键
+
+3.3 E-R 图
+
+[02-er-diagram.png]
+图 3-1　数据库 E-R 图（6 张表、主外键标记与 1:N 关系）
+
+图中用 PK / FK / UK 标注主键、外键与唯一约束，连线末端的鸦爪表示「多」的一方。
+课程表单独放在下方，标注为独立实体：课表属于班级整体，没有「谁创建」的业务含义。
+
+3.4 关系模式
+
+  user(id, student_no, name, password_hash, role, status, class_name, created_at, approved_at)
+      主键 id；候选键 student_no；role ∈ {admin, committee, student}
+  affair(id, title, description, type, publisher_id, location, deadline, status, created_at, updated_at)
+      主键 id；外键 publisher_id → user(id) ON DELETE RESTRICT
+  affair_signup(id, affair_id, user_id, remark, created_at)
+      主键 id；双外键 CASCADE；UNIQUE(affair_id, user_id)
+  session(token, user_id, created_at, expires_at)
+      主键 token；外键 user_id → user(id) CASCADE
+  course(id, name, teacher, location, weekday, start_section, end_section, color, note, created_at)
+      主键 id；weekday ∈ [1,7]；section ∈ [1,5]；CHECK end_section >= start_section
+  message(id, user_id, content, created_at)
+      主键 id；外键 user_id → user(id) CASCADE
+
+四张主表均满足第三范式：发布人存 ID 而非姓名，避免改名造成的更新异常；报名表不冗余事务标题与
+成员姓名，展示时通过连接查询获取；口令只存散列。
+
+3.5 建表语句（节选，完整脚本见 src/database/schema.sql）
+
+CREATE TABLE user (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_no    TEXT    NOT NULL UNIQUE,
+    name          TEXT    NOT NULL,
+    password_hash TEXT    NOT NULL,
+    role          TEXT    NOT NULL DEFAULT 'student'
+                  CHECK (role IN ('admin', 'committee', 'student')),
+    status        TEXT    NOT NULL DEFAULT 'pending'
+                  CHECK (status IN ('pending', 'active', 'rejected', 'disabled')),
+    class_name    TEXT    NOT NULL DEFAULT '软件工程 2301 班',
+    created_at    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    approved_at   TEXT
+);
+
+CREATE TABLE affair (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    title        TEXT    NOT NULL,
+    description  TEXT,
+    type         TEXT    NOT NULL
+                 CHECK (type IN ('notice', 'leave', 'activity', 'duty')),
+    publisher_id INTEGER NOT NULL,
+    location     TEXT,
+    deadline     TEXT,
+    status       TEXT    NOT NULL DEFAULT 'open'
+                 CHECK (status IN ('open', 'closed', 'done')),
+    created_at   TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    updated_at   TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    FOREIGN KEY (publisher_id) REFERENCES user (id) ON DELETE RESTRICT
+);
+
+CREATE TABLE affair_signup (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    affair_id  INTEGER NOT NULL,
+    user_id    INTEGER NOT NULL,
+    remark     TEXT,
+    created_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    UNIQUE (affair_id, user_id),
+    FOREIGN KEY (affair_id) REFERENCES affair (id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id)   REFERENCES user (id)   ON DELETE CASCADE
+);
+
+字段命名统一小写下划线，主键统一自增整数，时间统一存 YYYY-MM-DD HH:MM:SS 文本（SQLite 无原生
+日期类型，文本可直接比较排序）。外键行为按业务选择：事务归属用 RESTRICT，防止删人后事务失去归属；
+报名与会话用 CASCADE，随主体自动清理。
+
+3.6 测试数据与查询验证
+
+seed.sql 写入 10 名成员（8 名已通过、2 名待审核）、12 条事务、13 条报名、11 门课程、7 条消息。
+初始化在服务启动时自动执行，结构版本用 PRAGMA user_version 记录，版本不一致时按脚本重建。
+
+[12-db-query.png]
+图 3-2　建表后的查询验证：事务列表、按报名人数排序的连接查询、成员状态分布
+
+第一条验证表结构与中文写入正常；第二条是事务 + 用户 + 报名的三表连接，验证外键关系可用；
+第三条验证审核状态分布。三条查询的结果与页面展示一致，说明数据访问层与数据库对得上。
+
+
+四、系统架构与分层
+
+4.1 分层结构
+
+[01-architecture.png]
+图 4-1　系统架构：表现层 / 接口层 / 业务逻辑层 / 数据访问层与一次请求的链路
+
+分层职责：
+
+  表现层（src/frontend）
+    渲染视图、hash 路由、表单校验、fetch 封装、加载与错误提示。不持有业务规则，不接触数据库。
+  接口层（controller/）
+    解析路径与请求体，用 Depends 注入当前用户，调用 service，封装 {code, message, data}。
+    不写 SQL，不做业务判断。
+  业务逻辑层（service/）
+    审核状态、报名截止与重复报名、课程时段冲突、角色权限。不满足规则时抛 AppError。
+  数据访问层（dao/）
+    只拼 SQL 与结果映射；get_conn() 上下文管理器统一提交、回滚与关闭。
+  横切（deps.py / security.py / main.py / schemas.py）
+    令牌解析与角色校验、口令散列、CORS 与异常处理、请求体校验。
+
+4.2 目录结构
+
+src/backend/
+  main.py            应用入口、CORS、异常处理器、静态资源挂载
+  database.py        连接管理、结构版本、建表与初始化
+  security.py        PBKDF2 口令散列与令牌生成
+  schemas.py         Pydantic 请求模型、统一响应构造
+  deps.py            get_current_user / require_admin / require_staff
+  controller/        auth、affair、user、course、message、health
+  service/           auth、affair、user、course、message、errors
+  dao/               affair、user、session、course、message
+src/frontend/
+  index.html         应用外壳（侧栏 + 五个视图）
+  login.html / register.html
+  css/style.css      主题变量与组件；css/auth.css 认证页
+  js/api.js          fetch 封装、令牌注入、主题、格式化
+  js/app.js          路由、渲染、抽屉与弹窗、聊天轮询
+  js/auth.js         登录注册
+  assets/pencil-hero.svg
+src/database/
+  schema.sql / seed.sql
+
+4.3 一次请求的链路
+
+以新增事务为例：
+1. 浏览器 fetch('/api/affairs', {method:'POST'})，请求头带 Authorization: Bearer <token>。
+2. controller 接收，Pydantic 校验请求体（标题长度、类型枚举、时间格式）。
+3. deps 取令牌 → 查 session 表 → 得到当前用户与角色；无令牌或过期返回 401。
+4. service 校验业务规则，并强制把 publisher_id 设为当前用户。
+5. dao 执行 INSERT，get_conn() 提交事务。
+6. 返回 {code:0, message:'事务创建成功', data:{...}}，前端刷新列表并提示。
+
+4.4 这样分层带来的收益
+
+规则集中：报名截止、重复报名、时段冲突只写在 service，加接口或换界面不会复制规则。
+数据库可替换：SQL 全在 dao，换 MySQL 只改 dao 与连接管理。
+权限兜底：前端隐藏按钮只是体验，真正的拦截在 deps 与 service，用 curl 直接调接口同样被拒绝。
+错误单一出口：业务层抛 AppError，由 main.py 统一转成中文提示，前端只处理一种响应结构。
+
+
+五、接口设计
+
+5.1 设计原则
+
+URI 表示资源，HTTP 方法表示操作，JSON 承载数据，接口无状态。所有接口统一返回
+{code, message, data}，成功时 code 为 0，失败时 code 与 HTTP 状态码一致，便于前端统一处理。
+
+5.2 接口清单（共 28 个）
+
+  方法    路径                                  说明                     权限
+  GET     /api/health                           健康检查                 公开
+  POST    /api/auth/register                    提交注册申请             公开
+  POST    /api/auth/login                       登录，返回令牌           公开
+  POST    /api/auth/logout                      退出登录                 登录
+  GET     /api/auth/me                          当前登录用户             登录
+  GET     /api/users                            成员列表（按状态筛选）   登录
+  GET     /api/users/{id}                       成员详情                 登录
+  POST    /api/users                            新增成员                 管理员
+  PUT     /api/users/{id}                       修改角色或状态           管理员
+  POST    /api/users/{id}/approve               通过注册申请             管理员/班委
+  POST    /api/users/{id}/reject                拒绝注册申请             管理员/班委
+  DELETE  /api/users/{id}                       删除成员                 管理员
+  GET     /api/affairs                          事务列表（筛选+分页）    登录
+  GET     /api/affairs/stats                    统计概览                 登录
+  GET     /api/affairs/{id}                     事务详情                 登录
+  POST    /api/affairs                          新增事务                 登录
+  PUT     /api/affairs/{id}                     修改事务                 发布人/管理员
+  DELETE  /api/affairs/{id}                     删除事务                 发布人/管理员
+  GET     /api/affairs/{id}/signups             报名名单                 登录
+  POST    /api/affairs/{id}/signups             报名                     登录
+  DELETE  /api/affairs/{id}/signups/{user_id}   取消报名                 本人/管理员
+  GET     /api/courses                          本周课程                 登录
+  POST    /api/courses                          添加课程                 管理员/班委
+  PUT     /api/courses/{id}                     修改课程                 管理员/班委
+  DELETE  /api/courses/{id}                     删除课程                 管理员/班委
+  GET     /api/messages                         消息列表（增量拉取）     登录
+  POST    /api/messages                         发送消息                 登录
+  DELETE  /api/messages/{id}                    撤回消息                 本人/管理员
+
+5.3 请求响应示例
+
+新增事务
+  POST /api/affairs
+  Authorization: Bearer <token>
+  {"title":"联调验证事务","type":"notice","description":"记录一次完整的增删改查闭环。"}
+  → 201
+  {"code":0,"message":"事务创建成功","data":{"id":13,"title":"联调验证事务","type":"notice",
+   "publisher_id":1,"status":"open","publisher_name":"陈思远","signup_count":0}}
+
+列表查询
+  GET /api/affairs?page=1&page_size=8&type=activity&status=open
+  → 200
+  {"code":0,"message":"ok","data":{"items":[...],
+   "pagination":{"page":1,"page_size":8,"total":12,"total_pages":2}}}
+
+修改与删除
+  PUT    /api/affairs/13  {"status":"closed"}  → 200
+  DELETE /api/affairs/13                        → 204（无响应体）
+
+异常路径
+  GET /api/affairs/9999  → 404 {"code":404,"message":"事务不存在或已被删除","data":null}
+  POST /api/affairs 标题仅 1 字 → 400 {"code":400,"message":"标题长度不能少于 2 个字符"}
+  未带令牌 → 401 {"code":401,"message":"请先登录后再操作"}
+  学生调用成员审核 → 403 {"code":403,"message":"仅管理员或班委可执行该操作"}
+  重复报名 → 409 {"code":409,"message":"你已报名该事务，请勿重复提交"}
+
+5.4 状态码约定
+
+  200 成功          201 已创建        204 已删除
+  400 参数或规则不合法（标题过短、时段冲突、报名已截止）
+  401 未认证（缺令牌、令牌过期）    403 无权限或账号不可用
+  404 资源不存在    409 资源冲突（重复报名、学号重复、成员仍有事务）
+  500 服务内部异常，返回统一中文提示
+
+
+六、前端页面与异步交互
+
+6.1 页面结构
+
+单页应用外壳 + 认证页，共 7 个界面：
+
+[03-login.png]
+图 6-1　登录页：左侧为插画区，右侧为登录表单，右上角可切换主题
+
+[04-dashboard.png]
+图 6-2　概览：四项统计、事务类型分布、状态构成、最近事务与待审核申请
+
+[05-affairs.png]
+图 6-3　事务台账：类型标签、关键词搜索、状态与发布人筛选、分页
+
+[06-detail-drawer.png]
+图 6-4　事务详情抽屉：完整内容、报名名单与报名按钮
+
+[07-timetable.png]
+图 6-5　课程表：7 天 × 5 个时段，颜色标记与连堂课程
+
+[08-chat.png]
+图 6-6　班级聊天：消息气泡、按天分隔、输入区
+
+[09-members.png]
+图 6-7　成员管理：状态筛选、待审核申请的通过/拒绝、角色与状态操作
+
+6.2 异步交互
+
+所有数据经 fetch 获取，统一封装在 js/api.js：自动附加 Authorization 头，统一解析
+{code, message, data}，非 2xx 时抛出带 message 的错误。页面据此区分三种状态：
+
+  加载中：按钮禁用并改文案（保存中…），列表区显示占位行
+  成功：底部轻提示（事务已创建 / 报名成功），并刷新受影响的列表与统计
+  失败：表单内联错误（字段级）或提示条（整体），401 时清除令牌跳回登录页
+
+新增、编辑共用同一弹窗，靠 editingId 区分；删除有二次确认；详情用右侧抽屉，Esc 逐层关闭。
+
+6.3 主题系统
+
+四套主题通过 html[data-theme] 切换 CSS 变量实现，选择结果存 localStorage，并在 head 中内联
+一小段脚本于首帧写入，避免刷新时闪白。薄荷主题使用叶绿色底，海洋主题使用浅蓝底。
+
+[10-theme-mint.png]
+图 6-8　薄荷主题（叶绿底色）下的概览页
+
+
+七、前后端联调与问题排查
+
+7.1 联调流程
+
+打开 Network 面板 → 登录 → 列表 → 详情 → 新增 → 修改 → 报名 → 删除 → 故意请求不存在的
+资源验证 404。逐个核对 URL、方法、状态码、请求体与响应体是否与接口约定一致。
+
+[11-network.png]
+图 7-1　Network 联调记录：9 个请求覆盖 200 / 201 / 204 / 404，含 POST 请求体与 201 响应体
+
+7.2 问题一：详情抽屉在页面加载时就展开
+
+现象：首次打开首页，右侧详情抽屉与遮罩直接显示，内容为空。
+排查：Network 显示接口全部 200，数据正常；在 Elements 中看到 <aside id="drawer" hidden> 确实
+带 hidden 属性，但计算样式的 display 是 flex。
+原因：CSS 中 .drawer { display: flex } 的优先级高于浏览器默认的 [hidden] { display: none }，
+两者权重相同时后定义的类规则生效，hidden 属性失效。
+解决：在样式表顶部显式声明 [hidden] { display: none !important; }，JS 侧继续用 element.hidden
+控制显隐，不再维护额外状态类。
+
+7.3 问题二：表格把容器撑宽，右侧列被裁切
+
+现象：1440px 宽度下事务列表仍出现横向滚动，状态与操作两列被切掉，发布人姓名被压成两行。
+排查：数据正常；表格宽度大于父容器，且描述列的省略号没有生效。
+原因：表格使用 table-layout: auto，长描述把「事务」列撑到内容宽度，text-overflow: ellipsis
+在缺少确定宽度时失效，整表溢出。
+解决：改为 table-layout: fixed 并为每列指定宽度，描述列在固定宽度下正常截断；操作列加宽并禁止
+折行。这条经验说明：省略号生效的前提是元素有确定的宽度。
+
+7.4 问题三：跨域（CORS）被拦截
+
+现象：前端用 Live Server 起在 5500 端口时，接口请求在 Network 中显示 CORS error，控制台提示
+缺少 Access-Control-Allow-Origin，响应体读不到。
+原因：跨域是浏览器的同源策略，不是后端故障。协议、域名、端口任一不同即为跨域，请求实际已到达
+服务器并返回 200，只是浏览器拒绝把响应交给脚本。带自定义头 Authorization 的请求还会先发
+OPTIONS 预检。
+解决：在 main.py 中配置 CORSMiddleware，放行开发端口 5173 / 5500，允许 GET/POST/PUT/DELETE/
+OPTIONS 与 Content-Type、Authorization 头。最终部署采用同源方案：FastAPI 用 StaticFiles 托管
+前端页面，页面与接口同端口，从根上避免跨域。
+
+7.5 排查顺序
+
+状态码 → 请求 URL 与方法 → 请求体 → 响应体 → 控制台报错。先看状态码能快速区分「没连上」
+「路径错」「参数错」「权限不足」，再看请求体与响应体是否与接口约定一致。
+
+
+八、思考题
+
+8.1 思考题一：新增事务时把 publisher_id 硬编码为 1 会有什么问题？应如何获得当前用户身份？
+
+问题有三层：
+1. 归属错误。所有事务都会记在 1 号用户名下，发布人失去意义，「只能修改自己发布的事务」这条
+   权限规则随之失效——真正的发布人反而改不了自己的事务。
+2. 越权与伪造。前端可以随意改请求体里的 publisher_id，冒充他人发布事务，属于水平越权；
+   若再配合「按发布人筛选」，还会泄露他人的事务归属。
+3. 无法审计。出问题后无法追溯是谁发布的，责任链断裂。
+
+正确做法：身份必须由服务端从凭证中解析，而不是由客户端声明。
+本项目登录成功后签发随机令牌写入 session 表，前端在请求头带 Authorization: Bearer <token>；
+接口层用 Depends(get_current_user) 解析令牌、查会话、取出用户，service 在创建事务时强制
+publisher_id = 当前用户 id，即使请求体里传了别的值也会被覆盖。报名同理：不接收 user_id，
+直接用令牌里的用户。这样前端被绕过也改不了归属。
+
+8.2 思考题二：前端在 A 服务器、后端在 B 服务器，跨域如何产生？有哪些解决思路？
+
+跨域由浏览器的同源策略产生：源 = 协议 + 域名 + 端口，三者任一不同即为跨源。A、B 两台服务器
+域名或端口不同，页面里的 fetch 请求就是跨源请求，浏览器会拦截响应（请求本身已发出）。
+若请求带自定义头或非简单方法（PUT/DELETE），浏览器还会先发 OPTIONS 预检，服务端必须正确响应
+预检才能继续。
+
+三种解决思路：
+1. CORS：后端返回 Access-Control-Allow-Origin / -Methods / -Headers，显式放行来源。最直接，
+   但需要精确配置白名单，不能简单用 * 搭配凭证。
+2. 反向代理：让浏览器只访问同源的 A，由 Nginx 把 /api 转发到 B。浏览器看到的是同源请求，
+   跨域问题在部署层消失，同时便于统一域名与证书。
+3. 同域部署：把前端静态文件交给后端托管（本项目采用），或部署在同一域名的不同路径下，
+   从架构上消除跨域。
+
+历史方案 JSONP 只支持 GET，已不推荐。选择上：能同域就同域，不能同域优先反向代理，
+再退到 CORS 白名单。
+
+8.3 步骤六思考题：用 AI 辅助生成 CRUD 代码，如何审查接口安全性与数据校验？
+
+按「入口—身份—数据—出口」四条线检查：
+1. 入口校验是否在后端：标题长度、类型枚举、时间格式是否真的由 Pydantic 或手写逻辑拦截，
+   而不是只在前端表单里限制。用 curl 绕过前端试一次最有效。
+2. 身份与授权：每个写接口是否要求登录；是否区分角色（普通用户不能调用管理接口）；
+   是否存在水平越权——修改/删除时是否校验资源归属，而不是只凭 id。
+3. 数据层安全：SQL 是否参数化（本项目全部用 ? 占位符），有无字符串拼接；批量接口是否有条数上限；
+   分页参数是否有上下界，避免一次拉全表。
+4. 出口泄露：返回体是否带出了 password_hash 等敏感字段；错误信息是否暴露堆栈或 SQL；
+   日志是否打印了令牌与口令。
+5. 边界与并发：重复提交是否有唯一约束兜底；状态流转是否校验前置状态（如已关闭的事务不能再报名）；
+   删除是否处理外键牵连。
+
+AI 生成的代码通常「能跑通正常路径」，问题多集中在异常路径与权限判断，因此审查时优先看
+403/404/409 这些分支，以及是否有把校验只写在前端的情况。
+
+
+九、验证与提交
+
+9.1 完整闭环验证
+
+  操作        接口                      结果
+  登录        POST /api/auth/login      200，返回令牌
+  查询列表    GET /api/affairs          200，分页信息正确
+  新增        POST /api/affairs         201，publisher_id 取自令牌
+  编辑        PUT /api/affairs/{id}     200，updated_at 刷新
+  报名        POST .../signups          201，名单人数 +1
+  删除        DELETE /api/affairs/{id}  204，列表与统计同步减少
+  异常        各类越权与非法参数        400 / 401 / 403 / 404 / 409 均返回中文提示
+
+页面状态与数据库记录一致：新增后列表首行出现、统计 +1；删除后行消失、统计 -1。
+
+9.2 版本控制
+
+提交信息遵循「类型(范围): 简短描述」，关键提交：
+
+  8aa6cc0  feat(app): 班级事务管理系统 v0.3.0
+  42eb7aa  docs(design): 新增 E-R 图与系统架构设计页
+  6781c55  merge: 合并设计文档分支（E-R 图与系统架构页）
+  8d94c97  docs(context): 补充两份设计图表的路径说明
+
+开发过程使用分支：功能与文档在独立分支完成，再用 --no-ff 合并回 main，保留合并记录。
+仓库：https://github.com/NuengCoder/CAMS
+
+
+十、总结与不足
+
+通过本次实验，把「需求 → E-R → 建表 → 接口 → 页面 → 联调」这条链路完整走了一遍。收获最大的
+三点：一是分层的价值在改需求时才显现，报名规则只改 service 一处即可；二是权限必须落在服务端，
+前端隐藏按钮挡不住 curl；三是联调问题的定位有固定顺序，先看状态码能省下大量时间。
+
+不足与后续方向：
+1. 认证使用 localStorage 存令牌，存在 XSS 风险，生产环境应改用 HttpOnly Cookie 配合 CSRF 防护。
+2. 聊天用 4 秒轮询，人数多时服务端压力上升，可换 WebSocket。
+3. 缺少自动化测试，目前依赖 curl 与手工回归，应补 pytest 接口测试。
+4. 请假仍是普通事务，没有审批流；后续增加审批状态与审批人字段。
+5. 课程表未区分单双周，实际排课需要周次维度。
+
+
+附：图片清单（均位于 assets/report/）
+
+  01-architecture.png   系统架构与请求链路
+  02-er-diagram.png     数据库 E-R 图
+  03-login.png          登录页
+  04-dashboard.png      概览页
+  05-affairs.png        事务台账
+  06-detail-drawer.png  事务详情抽屉
+  07-timetable.png      课程表
+  08-chat.png           班级聊天
+  09-members.png        成员管理
+  10-theme-mint.png     薄荷主题
+  11-network.png        Network 联调记录
+  12-db-query.png       数据库查询验证

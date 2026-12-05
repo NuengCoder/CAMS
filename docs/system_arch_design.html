@@ -137,7 +137,7 @@
     .canvas {
       position: relative;
       width: 1120px;
-      height: 830px;
+      height: 860px;
       transform-origin: top left;
       margin: 10px 0;
     }
@@ -146,7 +146,7 @@
       position: absolute;
       inset: 0;
       width: 1120px;
-      height: 830px;
+      height: 860px;
       overflow: visible;
     }
 
@@ -555,7 +555,7 @@
       </div>
       <div class="canvas-fit" id="canvasFit">
         <div class="canvas" id="canvas">
-          <svg class="wires" id="wires" viewBox="0 0 1120 830" aria-hidden="true"></svg>
+          <svg class="wires" id="wires" viewBox="0 0 1120 860" aria-hidden="true"></svg>
         </div>
       </div>
     </section>
@@ -846,11 +846,10 @@
     div("flow", `
       <div class="flow__head">部署形态</div>
       <div class="flow__list">
-        <div class="flow__step" data-step="1"><b>单进程</b>uvicorn 同时提供 <code>/api</code> 与静态页面</div>
-        <div class="flow__step" data-step="2"><b>同源</b>页面与接口同端口，浏览器不触发跨域</div>
-        <div class="flow__step" data-step="3"><b>单文件库</b>SQLite 随仓库脚本初始化，便于演示与迁移</div>
+        <div class="flow__step" data-step="1"><b>单进程</b>uvicorn 同时提供 <code>/api</code> 与静态页</div>
+        <div class="flow__step" data-step="2"><b>同源</b>页面与接口同端口，不触发跨域</div>
       </div>`,
-      Object.assign(box({ x: 800, y: 682, w: 280 }), { height: "140px" })
+      Object.assign(box({ x: 800, y: 676, w: 280 }), { height: "132px" })
     );
 
     /* ---------- 连线 ---------- */
@@ -919,7 +918,7 @@
       const available = fit.clientWidth - 40;
       const scale = Math.min(1, available / 1120);
       canvas.style.transform = `scale(${scale})`;
-      fit.style.height = 830 * scale + 20 + "px";
+      fit.style.height = 860 * scale + 20 + "px";
     }
 
     fitCanvas();

@@ -40,6 +40,8 @@
 | `docs/er_diagram.html` | E-R 图：六表实体、主外键、关系基数、约束与设计取舍 |
 | `docs/system_arch_design.html` | 系统架构：分层图、横切关注点、请求链路与关键决策 |
 | `docs/` | 数据库设计、接口清单、联调记录 |
+| `report.txt` | 实验报告（约 1.57 万字），按 `[文件名.png]` 标记插图位置 |
+| `assets/report/` | 报告配图：架构、E-R、七个界面、Network 记录、数据库查询 |
 
 ## 数据模型要点
 
