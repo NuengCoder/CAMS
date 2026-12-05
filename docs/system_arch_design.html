@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>系统架构设计 · 班级事务管理系统</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --grid: rgba(17, 19, 22, 0.075);
+      --surface: #ffffff;
+      --surface-2: #fafafb;
+      --surface-3: #f3f3f5;
+      --ink: #14171c;
+      --ink-soft: #2c3138;
+      --muted: #6b7280;
+      --faint: #9aa1ab;
+      --line: #e4e4e6;
+      --line-soft: #eeeef1;
+      --accent: #14171c;
+      --web: #2f5f9c;
+      --app: #14171c;
+      --data: #1a7a52;
+      --wire: #b0b6c0;
+      --font: "Inter", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--ink);
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, var(--grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+      background-size: 64px 64px;
+      background-position: -1px -1px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
+    ul, ol { padding: 0; list-style: none; }
+
+    .page {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 56px 32px 80px;
+    }
+
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.18em;
+      color: var(--faint);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: 34px;
+      line-height: 1.15;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+    }
+
+    .lede {
+      margin-top: 12px;
+      max-width: 760px;
+      font-size: 13.5px;
+      line-height: 1.85;
+      color: var(--muted);
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 28px;
+      margin: 24px 0 30px;
+      padding: 14px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .meta div { display: flex; gap: 8px; align-items: baseline; }
+
+    .meta dt {
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      color: var(--faint);
+      text-transform: uppercase;
+    }
+
+    .meta dd {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 1px 2px rgba(17, 19, 22, 0.04);
+      margin-bottom: 18px;
+      overflow: hidden;
+    }
+
+    .card__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+
+    .card__head h2 {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .card__body { padding: 20px; }
+
+    /* 画布 */
+    .canvas-fit {
+      position: relative;
+      overflow: hidden;
+      padding: 0 20px;
+    }
+
+    .canvas {
+      position: relative;
+      width: 1120px;
+      height: 830px;
+      transform-origin: top left;
+      margin: 10px 0;
+    }
+
+    .wires {
+      position: absolute;
+      inset: 0;
+      width: 1120px;
+      height: 830px;
+      overflow: visible;
+    }
+
+    /* 层容器 */
+    .layer {
+      position: absolute;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      border-top: 2px solid var(--layer-accent, var(--accent));
+      box-shadow: 0 2px 6px rgba(17, 19, 22, 0.05);
+      overflow: hidden;
+    }
+
+    .layer__head {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 9px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line-soft);
+    }
+
+    .layer__title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .layer__path {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--faint);
+      letter-spacing: 0.02em;
+    }
+
+    .layer__body { padding: 10px 14px 12px; }
+
+    .layer__desc {
+      font-size: 11.5px;
+      line-height: 1.75;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .chip-item {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 5px;
+      padding: 3px 7px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      background: var(--surface);
+      font-size: 10.5px;
+      color: var(--ink-soft);
+    }
+
+    .chip-item b {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 500;
+      color: var(--faint);
+      letter-spacing: 0.02em;
+    }
+
+    /* 契约带 */
+    .contract {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 16px;
+      border: 1px dashed #cfd3da;
+      border-radius: 4px;
+      background: var(--surface-2);
+    }
+
+    .contract__item {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.35;
+    }
+
+    .contract__item b {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-soft);
+      font-weight: 500;
+    }
+
+    .contract__item span {
+      font-size: 9.5px;
+      color: var(--faint);
+      letter-spacing: 0.02em;
+    }
+
+    /* 子层 */
+    .sub {
+      position: absolute;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--sub-accent, var(--accent));
+      border-radius: 4px;
+      padding: 8px 12px;
+    }
+
+    .sub__head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 3px;
+    }
+
+    .sub__title {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .sub__path {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: var(--faint);
+    }
+
+    .sub__desc {
+      font-size: 10.5px;
+      line-height: 1.65;
+      color: var(--muted);
+    }
+
+    .sub__desc code {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      background: var(--surface-3);
+      border-radius: 2px;
+      padding: 0 3px;
+    }
+
+    /* 横切关注点 */
+    .crosscut {
+      position: absolute;
+      border: 1px dashed #cfd3da;
+      border-radius: 4px;
+      background: var(--surface-2);
+      padding: 9px 11px;
+    }
+
+    .crosscut__title {
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      color: var(--faint);
+      text-transform: uppercase;
+      margin-bottom: 7px;
+    }
+
+    .crosscut__item {
+      margin-bottom: 7px;
+    }
+
+    .crosscut__item:last-child { margin-bottom: 0; }
+
+    .crosscut__item b {
+      display: block;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--ink-soft);
+    }
+
+    .crosscut__item span {
+      display: block;
+      font-size: 9.5px;
+      line-height: 1.55;
+      color: var(--faint);
+    }
+
+    /* 右侧链路 */
+    .flow {
+      position: absolute;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface);
+      box-shadow: 0 2px 6px rgba(17, 19, 22, 0.05);
+      overflow: hidden;
+    }
+
+    .flow__head {
+      padding: 9px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line-soft);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .flow__list { padding: 10px 14px 12px; }
+
+    .flow__step {
+      position: relative;
+      padding: 0 0 12px 26px;
+      font-size: 10.5px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .flow__step:last-child { padding-bottom: 0; }
+
+    .flow__step::before {
+      content: attr(data-step);
+      position: absolute;
+      left: 0;
+      top: 0;
+      display: grid;
+      place-items: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 9px;
+    }
+
+    .flow__step::after {
+      content: "";
+      position: absolute;
+      left: 8px;
+      top: 20px;
+      bottom: 2px;
+      width: 1px;
+      background: var(--line);
+    }
+
+    .flow__step:last-child::after { display: none; }
+
+    .flow__step b {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 1px;
+    }
+
+    .flow__step code {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: var(--ink-soft);
+    }
+
+    /* 说明区 */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th {
+      text-align: left;
+      padding: 8px 12px;
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      color: var(--faint);
+      text-transform: uppercase;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line-soft);
+      color: var(--ink-soft);
+      vertical-align: top;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    td code, p code, li code {
+      font-family: var(--mono);
+      font-size: 11px;
+      background: var(--surface-3);
+      border: 1px solid var(--line-soft);
+      border-radius: 3px;
+      padding: 1px 4px;
+      color: var(--ink-soft);
+    }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .grid2 .card { margin-bottom: 0; }
+
+    .reasons li {
+      position: relative;
+      padding: 11px 0 11px 38px;
+      border-bottom: 1px solid var(--line-soft);
+      font-size: 12.5px;
+      line-height: 1.8;
+      color: var(--muted);
+      counter-increment: reason;
+    }
+
+    .reasons { counter-reset: reason; }
+
+    .reasons li:last-child { border-bottom: 0; }
+
+    .reasons li::before {
+      content: counter(reason, decimal-leading-zero);
+      position: absolute;
+      left: 0;
+      top: 11px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--faint);
+    }
+
+    .reasons b {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+    .swatch {
+      width: 16px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    footer {
+      margin-top: 26px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      font-size: 11px;
+      color: var(--faint);
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 860px) {
+      .page { padding: 32px 16px 56px; }
+      h1 { font-size: 26px; }
+      .grid2 { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background-image: none; }
+      .card { break-inside: avoid; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <p class="eyebrow">Design Doc · 02</p>
+    <h1>系统架构设计</h1>
+    <p class="lede">
+      系统采用 B/S 架构与前后端分离的代码组织：浏览器只负责渲染与交互，所有数据经 RESTful 接口进出；
+      服务端按接口层、业务逻辑层、数据访问层三段切分，层间只通过函数调用传递数据，不跨层访问数据库。
+      页面与接口由同一个 uvicorn 进程托管，因此部署上没有跨域问题。
+    </p>
+
+    <dl class="meta">
+      <div><dt>架构</dt><dd>B/S · 前后端分离</dd></div>
+      <div><dt>后端</dt><dd>FastAPI + uvicorn</dd></div>
+      <div><dt>前端</dt><dd>原生 HTML / CSS / JS</dd></div>
+      <div><dt>数据库</dt><dd>SQLite 3</dd></div>
+      <div><dt>通信</dt><dd>HTTP · JSON</dd></div>
+    </dl>
+
+    <section class="card">
+      <div class="card__head">
+        <h2>分层架构与请求路径</h2>
+        <div class="legend">
+          <span><i class="swatch" style="background: var(--web)"></i>表现层</span>
+          <span><i class="swatch" style="background: var(--app)"></i>应用服务层</span>
+          <span><i class="swatch" style="background: var(--data)"></i>数据层</span>
+          <span><i class="swatch" style="background: #cfd3da"></i>契约 / 横切</span>
+        </div>
+      </div>
+      <div class="canvas-fit" id="canvasFit">
+        <div class="canvas" id="canvas">
+          <svg class="wires" id="wires" viewBox="0 0 1120 830" aria-hidden="true"></svg>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid2">
+      <section class="card">
+        <div class="card__head"><h2>各层职责边界</h2></div>
+        <table>
+          <thead>
+            <tr><th>层</th><th>可以做</th><th>不可以做</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>表现层</td>
+              <td>渲染、路由、表单校验、请求封装、状态反馈</td>
+              <td>直接连数据库；把校验当作唯一防线</td>
+            </tr>
+            <tr>
+              <td>接口层</td>
+              <td>解析参数、调用业务层、封装统一响应与状态码</td>
+              <td>写 SQL；写业务规则</td>
+            </tr>
+            <tr>
+              <td>业务层</td>
+              <td>权限判断、状态流转、报名与时段校验</td>
+              <td>拼 SQL；关心 HTTP 细节</td>
+            </tr>
+            <tr>
+              <td>数据层</td>
+              <td>SQL、行映射、事务提交与回滚</td>
+              <td>做业务判断；感知请求上下文</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <div class="card__head"><h2>为什么这样分层</h2></div>
+        <div class="card__body">
+          <ol class="reasons">
+            <li>
+              <b>规则集中，改需求只改一处</b>
+              报名截止、重复报名、时段冲突这些规则只写在 service，接口层与前端都只是调用方，
+              换界面或加接口不会复制规则。
+            </li>
+            <li>
+              <b>数据库可替换</b>
+              SQL 全部收在 dao，换 MySQL 只需重写 dao 与连接管理，controller 与 service 不动。
+            </li>
+            <li>
+              <b>权限在服务端兜底</b>
+              前端隐藏按钮只是体验，真正的拦截在 <code>deps.py</code> 与 service 里，
+              直接用 curl 调接口同样会被拒绝。
+            </li>
+            <li>
+              <b>错误只有一种出口</b>
+              业务层抛 <code>AppError</code>，由 <code>main.py</code> 的异常处理器统一转成
+              <code>{code, message, data}</code>，前端只需处理一种响应结构。
+            </li>
+          </ol>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card__head"><h2>关键设计决策</h2></div>
+      <div class="card__body">
+        <ol class="reasons">
+          <li>
+            <b>静态页面与接口同源托管</b>
+            <code>main.py</code> 用 <code>StaticFiles</code> 把 <code>src/frontend</code> 挂在根路径，
+            接口在 <code>/api</code> 下。同源意味着浏览器不会触发跨域限制，部署也只需要一个进程。
+            开发期若用 Live Server 单独起前端，后端已放行 5173 / 5500 并允许 <code>Authorization</code> 头。
+          </li>
+          <li>
+            <b>认证用令牌而不是 Cookie 会话</b>
+            登录成功后服务端签发随机令牌写入 <code>session</code> 表，前端存 localStorage 并在请求头带
+            <code>Authorization: Bearer</code>。服务端无状态校验，多端登录互不影响；
+            账号停用或改密时删除该用户的全部会话即可强制下线。
+          </li>
+          <li>
+            <b>写操作的身份一律取自令牌</b>
+            新增事务不再接收前端传来的 <code>publisher_id</code>，报名也不接收 <code>user_id</code>，
+            都由 <code>get_current_user</code> 解析。前端即使篡改请求体也改不了归属。
+          </li>
+          <li>
+            <b>校验分两层，但只信后端</b>
+            前端校验负责即时反馈（必填、长度、两次密码一致），后端用 Pydantic 与 service 再校验一遍。
+            绕过浏览器直接调接口时，后端仍会返回 400 与中文提示。
+          </li>
+          <li>
+            <b>轮询而不是长连接</b>
+            班级聊天用 4 秒一次的增量拉取（<code>after_id</code>），离开聊天视图就停止。
+            实现简单、无需 WebSocket 基础设施，对几十人的班级场景足够。
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card__head"><h2>运行与部署</h2></div>
+      <div class="card__body">
+        <table>
+          <thead>
+            <tr><th>环节</th><th>做法</th><th>说明</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>依赖</td>
+              <td><code>venv/Scripts/python.exe -m pip install -r requirements.txt</code></td>
+              <td>FastAPI、uvicorn、Pydantic，前端无依赖</td>
+            </tr>
+            <tr>
+              <td>启动</td>
+              <td><code>uvicorn main:app --app-dir src/backend --port 8000</code></td>
+              <td>首次启动自动执行 schema.sql 与 seed.sql</td>
+            </tr>
+            <tr>
+              <td>静态资源</td>
+              <td><code>app.mount("/", StaticFiles(directory=frontend, html=True))</code></td>
+              <td>接口路由先注册，静态挂载兜底</td>
+            </tr>
+            <tr>
+              <td>数据文件</td>
+              <td><code>src/database/cams.db</code></td>
+              <td>删除后重启即按脚本重建；已加入 .gitignore</td>
+            </tr>
+            <tr>
+              <td>健康检查</td>
+              <td><code>GET /api/health</code></td>
+              <td>返回服务状态与数据库连接状态，前端顶栏据此显示</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <span>班级事务管理系统 · 系统架构设计文档</span>
+      <span>对应实现：src/backend · src/frontend · v0.3.0</span>
+    </footer>
+  </main>
+
+  <script>
+    const NS = "http://www.w3.org/2000/svg";
+    const canvas = document.getElementById("canvas");
+    const wires = document.getElementById("wires");
+
+    function div(className, html, style) {
+      const node = document.createElement("div");
+      node.className = className;
+      node.innerHTML = html;
+      Object.assign(node.style, style || {});
+      canvas.appendChild(node);
+      return node;
+    }
+
+    function box(style) {
+      return { left: style.x + "px", top: style.y + "px", width: style.w + "px" };
+    }
+
+    /* ---------- 表现层 ---------- */
+    div("layer", `
+      <div class="layer__head">
+        <span class="layer__title">表现层 · 浏览器</span>
+        <span class="layer__path">src/frontend</span>
+      </div>
+      <div class="layer__body">
+        <p class="layer__desc">
+          只负责界面与交互：渲染视图、发起异步请求、展示加载与错误状态。
+          不持有业务规则，也不直接接触数据库。
+        </p>
+        <div class="chips">
+          <span class="chip-item"><b>index.html</b> 侧栏 + 五视图</span>
+          <span class="chip-item"><b>login / register</b> 认证页</span>
+          <span class="chip-item"><b>app.js</b> 路由 · 渲染 · 轮询</span>
+          <span class="chip-item"><b>api.js</b> fetch 封装 · 令牌注入</span>
+          <span class="chip-item"><b>auth.js</b> 登录注册</span>
+          <span class="chip-item"><b>style.css</b> 四套主题</span>
+        </div>
+      </div>`,
+      Object.assign(box({ x: 40, y: 50, w: 720 }), { height: "176px", "--layer-accent": "var(--web)" })
+    );
+
+    /* ---------- 契约带 ---------- */
+    div("contract", `
+      <div class="contract__item"><b>HTTP / 1.1</b><span>GET · POST · PUT · DELETE</span></div>
+      <div class="contract__item"><b>Authorization: Bearer &lt;token&gt;</b><span>除健康检查与登录注册外均需携带</span></div>
+      <div class="contract__item"><b>{ code, message, data }</b><span>统一响应，code 与状态码一致</span></div>
+      <div class="contract__item"><b>JSON</b><span>请求体与响应体均为 UTF-8 JSON</span></div>`,
+      Object.assign(box({ x: 40, y: 252, w: 720 }), { height: "54px" })
+    );
+
+    /* ---------- 应用服务层 ---------- */
+    div("layer", `
+      <div class="layer__head">
+        <span class="layer__title">应用服务层 · FastAPI</span>
+        <span class="layer__path">src/backend · uvicorn 单进程托管 API 与静态资源</span>
+      </div>`,
+      Object.assign(box({ x: 40, y: 332, w: 720 }), { height: "336px", "--layer-accent": "var(--app)" })
+    );
+
+    const subStyle = (y, accent) =>
+      Object.assign(box({ x: 60, y: y, w: 410 }), { height: "86px", "--sub-accent": accent });
+
+    div("sub", `
+      <div class="sub__head">
+        <span class="sub__title">接口层 · controller</span>
+        <span class="sub__path">auth / affair / user / course / message / health</span>
+      </div>
+      <p class="sub__desc">
+        解析路径与请求体 → 调用 service → 封装 <code>{code,message,data}</code>。
+        用 <code>Depends</code> 注入当前用户，不写 SQL，也不做业务判断。
+      </p>`, subStyle(372, "#2f5f9c"));
+
+    div("sub", `
+      <div class="sub__head">
+        <span class="sub__title">业务逻辑层 · service</span>
+        <span class="sub__path">audit · signup · schedule · permission</span>
+      </div>
+      <p class="sub__desc">
+        审核状态、报名截止与重复报名、课程时段冲突、角色权限；
+        不满足规则时抛 <code>AppError</code>（400 / 403 / 404 / 409）。
+      </p>`, subStyle(472, "#8a6d3b"));
+
+    div("sub", `
+      <div class="sub__head">
+        <span class="sub__title">数据访问层 · dao</span>
+        <span class="sub__path">affair / user / session / course / message</span>
+      </div>
+      <p class="sub__desc">
+        只拼 SQL 与结果映射；<code>get_conn()</code> 上下文管理器统一提交、回滚与关闭，不做业务判断。
+      </p>`, subStyle(572, "#1a7a52"));
+
+    div("crosscut", `
+      <p class="crosscut__title">横切关注点</p>
+      <div class="crosscut__item"><b>deps.py</b><span>令牌 → 当前用户；require_admin / require_staff</span></div>
+      <div class="crosscut__item"><b>security.py</b><span>PBKDF2 口令散列与校验、令牌生成</span></div>
+      <div class="crosscut__item"><b>main.py</b><span>CORS、异常处理器、静态资源挂载</span></div>
+      <div class="crosscut__item"><b>schemas.py</b><span>Pydantic 请求体校验、ok() 响应构造</span></div>`,
+      Object.assign(box({ x: 492, y: 372, w: 248 }), { height: "286px" })
+    );
+
+    /* ---------- 数据层 ---------- */
+    div("layer", `
+      <div class="layer__head">
+        <span class="layer__title">数据层 · SQLite</span>
+        <span class="layer__path">src/database/cams.db</span>
+      </div>
+      <div class="layer__body">
+        <div class="chips">
+          <span class="chip-item"><b>user</b> 成员与账号</span>
+          <span class="chip-item"><b>affair</b> 事务</span>
+          <span class="chip-item"><b>affair_signup</b> 报名</span>
+          <span class="chip-item"><b>session</b> 会话</span>
+          <span class="chip-item"><b>course</b> 课程</span>
+          <span class="chip-item"><b>message</b> 聊天</span>
+        </div>
+      </div>`,
+      Object.assign(box({ x: 40, y: 694, w: 720 }), { height: "96px", "--layer-accent": "var(--data)" })
+    );
+
+    /* ---------- 右侧请求链路 ---------- */
+    div("flow", `
+      <div class="flow__head">一次请求的完整链路</div>
+      <div class="flow__list">
+        <div class="flow__step" data-step="1"><b>发起请求</b>浏览器 <code>fetch</code> 带 Bearer 令牌调用 <code>/api/affairs</code></div>
+        <div class="flow__step" data-step="2"><b>接口层接收</b>controller 解析参数，Pydantic 校验请求体</div>
+        <div class="flow__step" data-step="3"><b>身份校验</b>deps 取令牌 → 查 session → 得到当前用户与角色</div>
+        <div class="flow__step" data-step="4"><b>业务判断</b>service 校验权限、截止时间、时段冲突等规则</div>
+        <div class="flow__step" data-step="5"><b>持久化</b>dao 执行 SQL，get_conn 提交事务</div>
+        <div class="flow__step" data-step="6"><b>返回与渲染</b>统一响应回到前端，更新视图并提示结果</div>
+      </div>`,
+      Object.assign(box({ x: 800, y: 50, w: 280 }), { height: "368px" })
+    );
+
+    div("flow", `
+      <div class="flow__head">失败时的统一出口</div>
+      <div class="flow__list">
+        <div class="flow__step" data-step="A"><b>400 参数或规则</b>Pydantic 校验失败、报名已截止、时段冲突</div>
+        <div class="flow__step" data-step="B"><b>401 未认证</b>缺令牌或令牌过期，前端跳回登录页</div>
+        <div class="flow__step" data-step="C"><b>403 无权限</b>非管理员改角色、非发布人改事务</div>
+        <div class="flow__step" data-step="D"><b>404 / 409</b>资源不存在、重复报名</div>
+      </div>`,
+      Object.assign(box({ x: 800, y: 434, w: 280 }), { height: "230px" })
+    );
+
+    div("flow", `
+      <div class="flow__head">部署形态</div>
+      <div class="flow__list">
+        <div class="flow__step" data-step="1"><b>单进程</b>uvicorn 同时提供 <code>/api</code> 与静态页面</div>
+        <div class="flow__step" data-step="2"><b>同源</b>页面与接口同端口，浏览器不触发跨域</div>
+        <div class="flow__step" data-step="3"><b>单文件库</b>SQLite 随仓库脚本初始化，便于演示与迁移</div>
+      </div>`,
+      Object.assign(box({ x: 800, y: 682, w: 280 }), { height: "140px" })
+    );
+
+    /* ---------- 连线 ---------- */
+    function arrow(x1, y1, x2, y2, options) {
+      const opts = options || {};
+      const line = document.createElementNS(NS, "line");
+      line.setAttribute("x1", x1);
+      line.setAttribute("y1", y1);
+      line.setAttribute("x2", x2);
+      line.setAttribute("y2", y2);
+      line.setAttribute("stroke", "#b0b6c0");
+      line.setAttribute("stroke-width", "1.2");
+      if (opts.dashed) line.setAttribute("stroke-dasharray", "4 3");
+      wires.appendChild(line);
+
+      if (opts.head !== false) {
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        [-0.42, 0.42].forEach((offset) => {
+          const wing = document.createElementNS(NS, "line");
+          const a = angle + Math.PI + offset;
+          wing.setAttribute("x1", x2);
+          wing.setAttribute("y1", y2);
+          wing.setAttribute("x2", x2 + Math.cos(a) * 8);
+          wing.setAttribute("y2", y2 + Math.sin(a) * 8);
+          wing.setAttribute("stroke", "#b0b6c0");
+          wing.setAttribute("stroke-width", "1.2");
+          wires.appendChild(wing);
+        });
+      }
+    }
+
+    function tag(x, y, text) {
+      const label = document.createElement("div");
+      label.className = "rel-label";
+      label.textContent = text;
+      label.style.cssText = `
+        position:absolute;left:${x}px;top:${y}px;transform:translate(-50%,-50%);
+        padding:2px 8px;background:#fff;border:1px solid var(--line);border-radius:10px;
+        font-size:10px;color:var(--muted);white-space:nowrap;`;
+      canvas.appendChild(label);
+    }
+
+    // 表现层 ↔ 契约带（双向）
+    arrow(400, 226, 400, 250);
+    arrow(400, 252, 400, 228);
+    tag(400, 239, "请求 / 响应");
+
+    // 契约带 ↔ 应用层
+    arrow(400, 306, 400, 330);
+    arrow(400, 332, 400, 308);
+    tag(400, 319, "JSON 进 / 出");
+
+    // 应用层内部：controller → service → dao
+    arrow(265, 458, 265, 470);
+    arrow(265, 558, 265, 570);
+    tag(322, 464, "调用");
+    tag(322, 564, "调用");
+
+    // 应用层 ↔ 数据层
+    arrow(400, 668, 400, 692);
+    arrow(400, 694, 400, 670);
+    tag(400, 681, "SQL");
+
+    function fitCanvas() {
+      const fit = document.getElementById("canvasFit");
+      const available = fit.clientWidth - 40;
+      const scale = Math.min(1, available / 1120);
+      canvas.style.transform = `scale(${scale})`;
+      fit.style.height = 830 * scale + 20 + "px";
+    }
+
+    fitCanvas();
+    window.addEventListener("resize", fitCanvas);
+  </script>
+</body>
+</html>

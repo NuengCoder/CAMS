@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数据库 E-R 图 · 班级事务管理系统</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --grid: rgba(17, 19, 22, 0.075);
+      --surface: #ffffff;
+      --surface-2: #fafafb;
+      --surface-3: #f3f3f5;
+      --ink: #14171c;
+      --ink-soft: #2c3138;
+      --muted: #6b7280;
+      --faint: #9aa1ab;
+      --line: #e4e4e6;
+      --line-soft: #eeeef1;
+      --accent: #14171c;
+      --wire: #b9bec7;
+      --pk: #14171c;
+      --fk: #8a6d3b;
+      --uk: #2f5f9c;
+      --font: "Inter", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--ink);
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, var(--grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+      background-size: 64px 64px;
+      background-position: -1px -1px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
+    ul, ol { padding: 0; list-style: none; }
+
+    .page {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 56px 32px 80px;
+    }
+
+    /* 页头 */
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.18em;
+      color: var(--faint);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: 34px;
+      line-height: 1.15;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+    }
+
+    .lede {
+      margin-top: 12px;
+      max-width: 720px;
+      font-size: 13.5px;
+      line-height: 1.85;
+      color: var(--muted);
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 28px;
+      margin: 24px 0 30px;
+      padding: 14px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .meta div { display: flex; gap: 8px; align-items: baseline; }
+
+    .meta dt {
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      color: var(--faint);
+      text-transform: uppercase;
+    }
+
+    .meta dd {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+    /* 卡片 */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 1px 2px rgba(17, 19, 22, 0.04);
+      margin-bottom: 18px;
+      overflow: hidden;
+    }
+
+    .card__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+
+    .card__head h2 {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .card__body { padding: 20px; }
+
+    /* 图例 */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 17px;
+      min-width: 22px;
+      padding: 0 5px;
+      border-radius: 3px;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .chip--pk { background: var(--pk); color: #fff; }
+    .chip--fk { background: transparent; color: var(--fk); border: 1px solid #d8c9a8; }
+    .chip--uk { background: transparent; color: var(--uk); border: 1px solid #c3d3e8; }
+
+    .legend__wire {
+      display: inline-block;
+      width: 22px;
+      height: 1px;
+      background: var(--wire);
+    }
+
+    /* 画布 */
+    .canvas-fit {
+      position: relative;
+      overflow: hidden;
+      padding: 0 20px;
+    }
+
+    .canvas {
+      position: relative;
+      width: 1040px;
+      height: 780px;
+      transform-origin: top left;
+      margin: 8px 0;
+    }
+
+    .wires {
+      position: absolute;
+      inset: 0;
+      width: 1040px;
+      height: 780px;
+      overflow: visible;
+    }
+
+    /* 实体 */
+    .entity {
+      position: absolute;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      box-shadow: 0 2px 6px rgba(17, 19, 22, 0.06);
+      overflow: hidden;
+      font-size: 11.5px;
+    }
+
+    .entity__head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+      border-top: 2px solid var(--ent-accent, var(--accent));
+    }
+
+    .entity__name {
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .entity__table {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--faint);
+    }
+
+    .entity__rows { padding: 4px 0; }
+
+    .entity__row {
+      display: grid;
+      grid-template-columns: 30px 1fr auto;
+      align-items: center;
+      gap: 6px;
+      padding: 2.5px 10px;
+      line-height: 1.5;
+    }
+
+    .entity__row .badge { justify-self: start; }
+
+    .fname {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-soft);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ftype {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: var(--faint);
+      letter-spacing: 0.02em;
+    }
+
+    .entity__row.is-pk .fname { font-weight: 600; color: var(--ink); }
+
+    .entity__foot {
+      padding: 6px 10px 8px;
+      border-top: 1px dashed var(--line);
+      font-size: 10px;
+      line-height: 1.6;
+      color: var(--faint);
+    }
+
+    /* 关系标签 */
+    .rel-label {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      padding: 2px 7px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 10.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .card-note {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      padding: 4px 9px;
+      background: var(--surface-2);
+      border: 1px dashed var(--line);
+      border-radius: 4px;
+      font-size: 10.5px;
+      color: var(--faint);
+      white-space: nowrap;
+    }
+
+    /* 说明表格 */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th {
+      text-align: left;
+      padding: 8px 12px;
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      color: var(--faint);
+      text-transform: uppercase;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line-soft);
+      color: var(--ink-soft);
+      vertical-align: top;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    td code, p code, li code {
+      font-family: var(--mono);
+      font-size: 11px;
+      background: var(--surface-3);
+      border: 1px solid var(--line-soft);
+      border-radius: 3px;
+      padding: 1px 4px;
+      color: var(--ink-soft);
+    }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .grid2 .card { margin-bottom: 0; }
+
+    /* 取舍列表 */
+    .reasons { counter-reset: reason; }
+
+    .reasons li {
+      position: relative;
+      padding: 12px 0 12px 38px;
+      border-bottom: 1px solid var(--line-soft);
+      font-size: 12.5px;
+      line-height: 1.8;
+      color: var(--muted);
+    }
+
+    .reasons li:last-child { border-bottom: 0; }
+
+    .reasons li::before {
+      counter-increment: reason;
+      content: counter(reason, decimal-leading-zero);
+      position: absolute;
+      left: 0;
+      top: 12px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--faint);
+      letter-spacing: 0.06em;
+    }
+
+    .reasons b {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+
+    footer {
+      margin-top: 26px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      font-size: 11px;
+      color: var(--faint);
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 860px) {
+      .page { padding: 32px 16px 56px; }
+      h1 { font-size: 26px; }
+      .grid2 { grid-template-columns: 1fr; }
+      .card__body { padding: 16px; }
+    }
+
+    @media print {
+      body { background-image: none; }
+      .card { break-inside: avoid; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <p class="eyebrow">Design Doc · 01</p>
+    <h1>数据库 E-R 图</h1>
+    <p class="lede">
+      班级事务管理系统共 6 张表。用户是唯一的主体实体：他发布事务、报名活动、持有登录会话、发送聊天消息；
+      事务与用户之间的多对多参与关系，通过报名表落地为两个一对多。课程表属于班级整体，独立存在。
+    </p>
+
+    <dl class="meta">
+      <div><dt>数据库</dt><dd>SQLite 3</dd></div>
+      <div><dt>表数量</dt><dd>6</dd></div>
+      <div><dt>结构版本</dt><dd>user_version = 3</dd></div>
+      <div><dt>建表脚本</dt><dd>src/database/schema.sql</dd></div>
+      <div><dt>更新日期</dt><dd>2026-12-05</dd></div>
+    </dl>
+
+    <section class="card">
+      <div class="card__head">
+        <h2>实体关系图</h2>
+        <div class="legend">
+          <span><i class="chip chip--pk">PK</i>主键</span>
+          <span><i class="chip chip--fk">FK</i>外键</span>
+          <span><i class="chip chip--uk">UK</i>唯一</span>
+          <span><i class="legend__wire"></i>关系连线</span>
+          <span>1 ─ N 一对多</span>
+        </div>
+      </div>
+      <div class="canvas-fit" id="canvasFit">
+        <div class="canvas" id="canvas">
+          <svg class="wires" id="wires" viewBox="0 0 1040 780" aria-hidden="true"></svg>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid2">
+      <section class="card">
+        <div class="card__head"><h2>实体职责</h2></div>
+        <table>
+          <thead>
+            <tr><th>表</th><th>职责</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>user</code></td>
+              <td>班级成员与账号。同时承担身份（<code>role</code>）、审核状态（<code>status</code>）与口令散列。</td>
+            </tr>
+            <tr>
+              <td><code>affair</code></td>
+              <td>事务主表。通知、请假、活动、值日共用一张表，用 <code>type</code> 区分，用 <code>status</code> 表示处理阶段。</td>
+            </tr>
+            <tr>
+              <td><code>affair_signup</code></td>
+              <td>报名联系表。把「一个成员参加多条事务、一条事务有多名成员」的多对多拆成两个一对多。</td>
+            </tr>
+            <tr>
+              <td><code>session</code></td>
+              <td>登录令牌。一条记录对应一次登录，过期或退出即删除，服务端凭它识别请求身份。</td>
+            </tr>
+            <tr>
+              <td><code>course</code></td>
+              <td>课程表。按星期与时段排布，只描述班级整体的课表，不与具体成员绑定。</td>
+            </tr>
+            <tr>
+              <td><code>message</code></td>
+              <td>班级聊天消息。只存发送人、内容与时间，展示时与 <code>user</code> 连接取姓名。</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <div class="card__head"><h2>关系与基数</h2></div>
+        <table>
+          <thead>
+            <tr><th>关系</th><th>基数</th><th>落地方式</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>用户 发布 事务</td>
+              <td>1 : N</td>
+              <td><code>affair.publisher_id</code> → <code>user.id</code>，删除成员时 RESTRICT</td>
+            </tr>
+            <tr>
+              <td>用户 报名 事务</td>
+              <td>M : N</td>
+              <td>拆为 <code>affair_signup</code> 的两个外键，并加唯一约束防重复</td>
+            </tr>
+            <tr>
+              <td>用户 持有 会话</td>
+              <td>1 : N</td>
+              <td><code>session.user_id</code>，支持多端同时登录</td>
+            </tr>
+            <tr>
+              <td>用户 发送 消息</td>
+              <td>1 : N</td>
+              <td><code>message.user_id</code>，随成员删除级联清理</td>
+            </tr>
+            <tr>
+              <td>课程</td>
+              <td>独立</td>
+              <td>无外键；时段冲突由业务层写入前查重</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card__head"><h2>约束与索引</h2></div>
+      <div class="card__body">
+        <table>
+          <thead>
+            <tr><th>对象</th><th>类型</th><th>作用</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>user.student_no</code></td><td>UNIQUE</td><td>学号是登录账号，天然唯一，也是注册查重的依据</td></tr>
+            <tr><td><code>user.role / status</code></td><td>CHECK</td><td>只允许约定的枚举值，避免脏数据绕过前端</td></tr>
+            <tr><td><code>affair.type / status</code></td><td>CHECK</td><td>类型与状态限定在四类三态内</td></tr>
+            <tr><td><code>affair.publisher_id</code></td><td>FK RESTRICT</td><td>仍有事务的成员不能被删除，防止事务失去归属</td></tr>
+            <tr><td><code>affair_signup (affair_id, user_id)</code></td><td>UNIQUE</td><td>同一事务同一成员只能报名一次，重复提交返回 409</td></tr>
+            <tr><td><code>affair_signup</code> 两个外键</td><td>FK CASCADE</td><td>事务或成员删除后，报名记录自动清理</td></tr>
+            <tr><td><code>course.end_section</code></td><td>CHECK</td><td><code>end_section &gt;= start_section</code>，保证时段区间有序</td></tr>
+            <tr><td><code>idx_affair_created</code></td><td>INDEX</td><td>列表默认按创建时间倒序，配合分页</td></tr>
+            <tr><td><code>idx_signup_affair</code></td><td>INDEX</td><td>详情页按事务统计报名人数</td></tr>
+            <tr><td><code>idx_message_created</code></td><td>INDEX</td><td>聊天按时间增量拉取</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card__head"><h2>设计取舍</h2></div>
+      <div class="card__body">
+        <ol class="reasons">
+          <li>
+            <b>四类事务共用一张表，而不是四张表</b>
+            通知、请假、活动、值日的字段高度重合（标题、内容、发布人、截止时间、状态），差别只在类型与是否需要报名。
+            共用一张表后，列表、筛选、分页、权限判断都只需一套代码；新增类型时只改枚举，不动表结构。
+          </li>
+          <li>
+            <b>报名单独建表，而不是在事务里存成员列表</b>
+            报名是典型的多对多关系。若在 <code>affair</code> 里存一个成员 ID 列表字符串，就无法用外键保证成员存在，
+            也无法用唯一约束防重复，统计报名人数还要在应用层解析。拆表后这些都由数据库保证。
+          </li>
+          <li>
+            <b>发布人存 ID，不存姓名</b>
+            姓名会变（改名、错字修正），存冗余字段会产生更新异常。展示时用 <code>JOIN user</code> 取姓名，
+            代价是一次连接查询，换来的是数据一致性。
+          </li>
+          <li>
+            <b>口令只存散列，且与会话分离</b>
+            <code>user.password_hash</code> 存 PBKDF2 结果，不可逆；登录成功后签发令牌写入 <code>session</code>。
+            这样改密码只需删会话，不必改动业务表；账号停用或拒绝时也能一次性清空该用户的全部登录态。
+          </li>
+          <li>
+            <b>课程表独立，不挂外键</b>
+            课表属于班级整体，不属于某个成员，也没有「谁创建」的业务含义。强行加外键只会让成员删除时牵连课表。
+            时段冲突是业务规则（同一星期同一时段只能有一门课），放在 service 层校验，数据库只保证区间有序与枚举合法。
+          </li>
+          <li>
+            <b>时间统一存文本</b>
+            SQLite 没有原生日期类型。统一用 <code>YYYY-MM-DD HH:MM:SS</code> 文本后，可以直接用字符串比较排序，
+            也能用 <code>datetime('now','localtime')</code> 生成，读写都不需要额外的类型转换。
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <footer>
+      <span>班级事务管理系统 · 数据库设计文档</span>
+      <span>对应实现：src/database/schema.sql · v0.3.0</span>
+    </footer>
+  </main>
+
+  <script>
+    const ENTITIES = [
+      {
+        key: "user",
+        name: "用户",
+        table: "user",
+        x: 30, y: 190, w: 240,
+        accent: "#14171c",
+        fields: [
+          ["id", "INTEGER", "PK"],
+          ["student_no", "TEXT", "UK"],
+          ["name", "TEXT", ""],
+          ["password_hash", "TEXT", ""],
+          ["role", "TEXT", ""],
+          ["status", "TEXT", ""],
+          ["class_name", "TEXT", ""],
+          ["approved_at", "TEXT", ""]
+        ],
+        foot: "role: admin / committee / student<br>status: pending / active / rejected / disabled"
+      },
+      {
+        key: "affair",
+        name: "事务",
+        table: "affair",
+        x: 370, y: 40, w: 270,
+        accent: "#2f5f9c",
+        fields: [
+          ["id", "INTEGER", "PK"],
+          ["title", "TEXT", ""],
+          ["description", "TEXT", ""],
+          ["type", "TEXT", ""],
+          ["publisher_id", "INTEGER", "FK"],
+          ["location", "TEXT", ""],
+          ["deadline", "TEXT", ""],
+          ["status", "TEXT", ""],
+          ["created_at", "TEXT", ""],
+          ["updated_at", "TEXT", ""]
+        ],
+        foot: "type: notice / leave / activity / duty<br>status: open / closed / done"
+      },
+      {
+        key: "signup",
+        name: "报名",
+        table: "affair_signup",
+        x: 750, y: 40, w: 250,
+        accent: "#2f7d5c",
+        fields: [
+          ["id", "INTEGER", "PK"],
+          ["affair_id", "INTEGER", "FK"],
+          ["user_id", "INTEGER", "FK"],
+          ["remark", "TEXT", ""],
+          ["created_at", "TEXT", ""]
+        ],
+        foot: "UNIQUE (affair_id, user_id)"
+      },
+      {
+        key: "session",
+        name: "会话",
+        table: "session",
+        x: 750, y: 300, w: 240,
+        accent: "#6b5b9b",
+        fields: [
+          ["token", "TEXT", "PK"],
+          ["user_id", "INTEGER", "FK"],
+          ["created_at", "TEXT", ""],
+          ["expires_at", "TEXT", ""]
+        ],
+        foot: "过期或退出即删除"
+      },
+      {
+        key: "message",
+        name: "聊天消息",
+        table: "message",
+        x: 750, y: 490, w: 240,
+        accent: "#a8762a",
+        fields: [
+          ["id", "INTEGER", "PK"],
+          ["user_id", "INTEGER", "FK"],
+          ["content", "TEXT", ""],
+          ["created_at", "TEXT", ""]
+        ],
+        foot: "按 id 增量拉取"
+      },
+      {
+        key: "course",
+        name: "课程",
+        table: "course",
+        x: 370, y: 470, w: 270,
+        accent: "#a8506b",
+        fields: [
+          ["id", "INTEGER", "PK"],
+          ["name", "TEXT", ""],
+          ["teacher", "TEXT", ""],
+          ["location", "TEXT", ""],
+          ["weekday", "INTEGER", ""],
+          ["start_section", "INTEGER", ""],
+          ["end_section", "INTEGER", ""],
+          ["color", "TEXT", ""],
+          ["note", "TEXT", ""]
+        ],
+        foot: "weekday 1-7 · section 1-5<br>CHECK end_section >= start_section"
+      }
+    ];
+
+    const RELATIONS = [
+      {
+        label: "发布", points: [[270, 250], [320, 250], [320, 140], [370, 140]],
+        labelAt: [320, 200], one: [270, 250], many: [370, 140]
+      },
+      {
+        label: "包含", points: [[640, 120], [750, 120]],
+        labelAt: [695, 108], one: [640, 120], many: [750, 120]
+      },
+      {
+        label: "报名", points: [[150, 190], [150, 16], [875, 16], [875, 40]],
+        labelAt: [520, 16], one: [150, 190], many: [875, 40]
+      },
+      {
+        label: "持有", points: [[270, 385], [750, 385]],
+        labelAt: [500, 385], one: [270, 385], many: [750, 385]
+      },
+      {
+        label: "发送", points: [[270, 430], [700, 430], [700, 560], [750, 560]],
+        labelAt: [700, 500], one: [270, 430], many: [750, 560]
+      }
+    ];
+
+    function renderEntities() {
+      const canvas = document.getElementById("canvas");
+      ENTITIES.forEach((entity) => {
+        const node = document.createElement("div");
+        node.className = "entity";
+        node.style.left = entity.x + "px";
+        node.style.top = entity.y + "px";
+        node.style.width = entity.w + "px";
+        node.style.setProperty("--ent-accent", entity.accent);
+
+        const rows = entity.fields.map(([name, type, badge]) => {
+          const badgeHtml = badge
+            ? `<i class="chip chip--${badge.toLowerCase()} badge">${badge}</i>`
+            : '<span class="badge"></span>';
+          return `<div class="entity__row${badge === "PK" ? " is-pk" : ""}">
+            ${badgeHtml}
+            <span class="fname">${name}</span>
+            <span class="ftype">${type}</span>
+          </div>`;
+        }).join("");
+
+        node.innerHTML = `
+          <div class="entity__head">
+            <span class="entity__name">${entity.name}</span>
+            <span class="entity__table">${entity.table}</span>
+          </div>
+          <div class="entity__rows">${rows}</div>
+          <div class="entity__foot">${entity.foot}</div>`;
+        canvas.appendChild(node);
+      });
+    }
+
+    function renderWires() {
+      const svg = document.getElementById("wires");
+      const NS = "http://www.w3.org/2000/svg";
+      const canvas = document.getElementById("canvas");
+
+      RELATIONS.forEach((relation) => {
+        const path = document.createElementNS(NS, "polyline");
+        path.setAttribute("points", relation.points.map((p) => p.join(",")).join(" "));
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", "#b9bec7");
+        path.setAttribute("stroke-width", "1.2");
+        svg.appendChild(path);
+
+        // 多端鸦爪：三条短线指向实体
+        const prev = relation.points[relation.points.length - 2];
+        const tip = relation.many;
+        const angle = Math.atan2(tip[1] - prev[1], tip[0] - prev[0]);
+        [-0.42, 0, 0.42].forEach((offset) => {
+          const line = document.createElementNS(NS, "line");
+          const a = angle + Math.PI + offset;
+          line.setAttribute("x1", tip[0]);
+          line.setAttribute("y1", tip[1]);
+          line.setAttribute("x2", tip[0] + Math.cos(a) * 11);
+          line.setAttribute("y2", tip[1] + Math.sin(a) * 11);
+          line.setAttribute("stroke", "#b9bec7");
+          line.setAttribute("stroke-width", "1.2");
+          svg.appendChild(line);
+        });
+
+        // 一端的短竖线
+        const onePrev = relation.points[1];
+        const oneAngle = Math.atan2(relation.one[1] - onePrev[1], relation.one[0] - onePrev[0]);
+        const tick = document.createElementNS(NS, "line");
+        const nx = Math.cos(oneAngle + Math.PI / 2) * 5;
+        const ny = Math.sin(oneAngle + Math.PI / 2) * 5;
+        tick.setAttribute("x1", relation.one[0] + nx);
+        tick.setAttribute("y1", relation.one[1] + ny);
+        tick.setAttribute("x2", relation.one[0] - nx);
+        tick.setAttribute("y2", relation.one[1] - ny);
+        tick.setAttribute("stroke", "#b9bec7");
+        tick.setAttribute("stroke-width", "1.2");
+        svg.appendChild(tick);
+
+        const label = document.createElement("div");
+        label.className = "rel-label";
+        label.textContent = `${relation.label} 1 : N`;
+        label.style.left = relation.labelAt[0] + "px";
+        label.style.top = relation.labelAt[1] + "px";
+        canvas.appendChild(label);
+      });
+
+      const note = document.createElement("div");
+      note.className = "card-note";
+      note.textContent = "独立实体：无外键，时段冲突由业务层校验";
+      note.style.left = "505px";
+      note.style.top = "450px";
+      canvas.appendChild(note);
+    }
+
+    function fitCanvas() {
+      const fit = document.getElementById("canvasFit");
+      const canvas = document.getElementById("canvas");
+      const available = fit.clientWidth - 40;
+      const scale = Math.min(1, available / 1040);
+      canvas.style.transform = `scale(${scale})`;
+      fit.style.height = 780 * scale + 16 + "px";
+    }
+
+    renderEntities();
+    renderWires();
+    fitCanvas();
+    window.addEventListener("resize", fitCanvas);
+  </script>
+</body>
+</html>

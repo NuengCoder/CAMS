@@ -133,6 +133,11 @@ CAMS/
 登录后的请求需带请求头 `Authorization: Bearer <token>`。详细示例见
 [docs/接口清单.md](docs/接口清单.md)，表结构与 E-R 说明见 [docs/数据库设计.md](docs/数据库设计.md)。
 
+图表版设计文档：
+
+- [E-R 图](docs/er_diagram.html)：六张表的实体、属性、主外键与关系基数
+- [系统架构设计](docs/system_arch_design.html)：分层结构、请求链路与关键设计决策
+
 ## 分层约定
 
 - `controller` 只负责解析参数、调用业务层、封装响应，不出现 SQL。
