@@ -37,6 +37,8 @@
 | `src/frontend/js/auth.js` | 登录 / 注册页逻辑 |
 | `src/frontend/assets/pencil-hero.svg` | 半丸子头少年握铅笔插画（配色走 CSS 变量） |
 | `src/database/` | `schema.sql`（v3）、`seed.sql` |
+| `docs/er_diagram.html` | E-R 图：六表实体、主外键、关系基数、约束与设计取舍 |
+| `docs/system_arch_design.html` | 系统架构：分层图、横切关注点、请求链路与关键决策 |
 | `docs/` | 数据库设计、接口清单、联调记录 |
 
 ## 数据模型要点
